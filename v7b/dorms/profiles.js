@@ -1,0 +1,233 @@
+export const profiles={
+ "D01": {
+  "family": "loop",
+  "bays": 14,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.68,
+  "patchSpan": 0.28,
+  "axisLength": 53.62,
+  "endOrder": "both",
+  "wingPerimeter": 134.09
+ },
+ "D02": {
+  "family": "loop",
+  "bays": 12,
+  "layers": 6,
+  "sets": 3,
+  "patch": 0.48,
+  "patchSpan": 0.25,
+  "axisLength": 44.7,
+  "endOrder": "both",
+  "wingPerimeter": 116.24
+ },
+ "D03": {
+  "family": "loop",
+  "bays": 14,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.74,
+  "patchSpan": 0.28,
+  "axisLength": 54.74,
+  "endOrder": "both",
+  "wingPerimeter": 136.31
+ },
+ "D04": {
+  "family": "loop",
+  "bays": 17,
+  "layers": 6,
+  "sets": 5,
+  "patch": 0.69,
+  "patchSpan": 0.23,
+  "axisLength": 64.76,
+  "endOrder": "both",
+  "wingPerimeter": 156.38
+ },
+ "D05": {
+  "family": "ribbon",
+  "bays": 12,
+  "layers": 6,
+  "sets": 3,
+  "patch": 0.31,
+  "patchSpan": 0.18,
+  "axisLength": 50.27,
+  "endOrder": "west",
+  "wingPerimeter": 127.39
+ },
+ "D06": {
+  "family": "ribbon",
+  "bays": 13,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.61,
+  "patchSpan": 0.23,
+  "axisLength": 52.51,
+  "endOrder": "west",
+  "wingPerimeter": 131.86
+ },
+ "D07": {
+  "family": "ribbon",
+  "bays": 13,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.29,
+  "patchSpan": 0.2,
+  "axisLength": 53.62,
+  "endOrder": "west",
+  "wingPerimeter": 134.08
+ },
+ "D08": {
+  "family": "loop",
+  "bays": 12,
+  "layers": 6,
+  "sets": 3,
+  "patch": 0.68,
+  "patchSpan": 0.13,
+  "axisLength": 48.04,
+  "endOrder": "both",
+  "wingPerimeter": 122.94
+ },
+ "D09": {
+  "family": "loop",
+  "bays": 14,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.63,
+  "patchSpan": 0.27,
+  "axisLength": 55.84,
+  "endOrder": "both",
+  "wingPerimeter": 138.52
+ },
+ "D10": {
+  "family": "loop",
+  "bays": 14,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.44,
+  "patchSpan": 0.23,
+  "axisLength": 53.62,
+  "endOrder": "both",
+  "wingPerimeter": 134.09
+ },
+ "D11": {
+  "family": "loop",
+  "bays": 13,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.68,
+  "patchSpan": 0.15,
+  "axisLength": 49.15,
+  "endOrder": "both",
+  "wingPerimeter": 125.16
+ },
+ "D12": {
+  "family": "edge",
+  "bays": 18,
+  "layers": 6,
+  "sets": 5,
+  "patch": 0.24,
+  "patchSpan": 0.22,
+  "axisLength": 72.57,
+  "endOrder": "east",
+  "wingPerimeter": 172.0
+ },
+ "D13": {
+  "family": "edge",
+  "bays": 15,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.36,
+  "patchSpan": 0.28,
+  "axisLength": 61.42,
+  "endOrder": "east",
+  "wingPerimeter": 149.69
+ },
+ "D14": {
+  "family": "edge",
+  "bays": 14,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.38,
+  "patchSpan": 0.22,
+  "axisLength": 59.19,
+  "endOrder": "east",
+  "wingPerimeter": 145.23
+ },
+ "D15": {
+  "family": "pair",
+  "bays": 13,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.56,
+  "patchSpan": 0.23,
+  "axisLength": 50.15,
+  "endOrder": "both",
+  "wingPerimeter": 133.77
+ },
+ "D16": {
+  "family": "pair",
+  "bays": 16,
+  "layers": 6,
+  "sets": 4,
+  "patch": 0.66,
+  "patchSpan": 0.13,
+  "axisLength": 61.12,
+  "endOrder": "both",
+  "wingPerimeter": 155.94
+ },
+ "D17": {
+  "family": "pair",
+  "bays": 19,
+  "layers": 6,
+  "sets": 5,
+  "patch": 0.64,
+  "patchSpan": 0.17,
+  "axisLength": 71.98,
+  "endOrder": "both",
+  "wingPerimeter": 174.73
+ },
+ "D18": {
+  "family": "pair",
+  "bays": 18,
+  "layers": 6,
+  "sets": 5,
+  "patch": 0.66,
+  "patchSpan": 0.18,
+  "axisLength": 67.79,
+  "endOrder": "both",
+  "wingPerimeter": 164.65
+ },
+ "D19": {
+  "family": "court",
+  "bays": 0,
+  "layers": 4,
+  "sets": 0,
+  "patch": 0.5,
+  "patchSpan": 0.18,
+  "axisLength": 60.72,
+  "endOrder": "both",
+  "wingPerimeter": 297.04
+ },
+ "D20": {
+  "family": "court",
+  "bays": 0,
+  "layers": 4,
+  "sets": 0,
+  "patch": 0.5,
+  "patchSpan": 0.18,
+  "axisLength": 62.46,
+  "endOrder": "both",
+  "wingPerimeter": 299.54
+ },
+ "D21": {
+  "family": "court",
+  "bays": 0,
+  "layers": 4,
+  "sets": 0,
+  "patch": 0.5,
+  "patchSpan": 0.18,
+  "axisLength": 62.11,
+  "endOrder": "both",
+  "wingPerimeter": 294.09
+ }
+};

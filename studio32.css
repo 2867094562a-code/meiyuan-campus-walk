@@ -1,0 +1,44 @@
+body.photo32>:not(#world):not(#studio32){visibility:hidden!important;pointer-events:none!important}
+#studio32[hidden],#pad32[hidden]{display:none!important}
+#studio32{position:fixed;inset:0;z-index:30000;isolation:isolate;touch-action:none;color:#fff;--base:rgba(13,27,35,.79);--line:1px solid #e3f5ff38;--edge:clamp(16px,3.8vw,54px);font:500 14px system-ui,"Microsoft Yahei",sans-serif;user-select:none}
+#studio32 button{cursor:pointer;appearance:none;border:none;outline-offset:3px;background:none;border-radius:60px;font:inherit;line-height:1.2;padding:10px 17px;color:inherit;letter-spacing:.03em;box-shadow:none;white-space:nowrap}
+#studio32 button:disabled{opacity:.48;cursor:default}
+#studio32 button:focus-visible{outline:2px solid #80e9cf}
+#studio32 .film32,#studio32 .foot32{position:absolute;display:flex;align-items:center;justify-content:space-between;left:var(--edge);right:var(--edge);text-shadow:none;z-index:2}
+#studio32 .film32{top:max(env(safe-area-inset-top),22px);pointer-events:auto;width:auto;height:auto;background:none;margin:0;padding:0;box-shadow:none}
+#studio32 .film32:before{display:none}
+#studio32 .tag32{display:flex;gap:10px;align-items:center;font-weight:650;letter-spacing:.06em;text-shadow:0 1px 7px #00151dc4}
+#studio32 .switch32,#studio32 #quit32,#studio32 .dock32,#studio32 .say32:not(:empty){border:var(--line);background:var(--base);backdrop-filter:blur(12px);border-radius:32px;box-shadow:0 5px 21px #1029331f}
+#studio32 .switch32{display:flex;padding:4px;position:absolute;left:50%;transform:translateX(-50%)}
+#studio32 .switch32 button[aria-pressed="true"]{color:#123239;background:#e6f8ed;font-weight:700}
+#studio32 .foot32{bottom:max(env(safe-area-inset-bottom),22px);flex-direction:column;gap:13px}
+#studio32 .dock32{display:grid;align-items:center;justify-items:center;grid-template-columns:122px 70px 122px;padding:7px 15px;border-radius:54px}
+#studio32 #snap32{padding:4px;border:2px solid white;width:62px;height:62px;transform:none}
+#studio32 #snap32 i{display:block;width:100%;height:100%;border-radius:50%;background:#fff}
+#studio32 #snap32:active i{transform:scale(.87);background:#c6efde}
+#studio32 .zoom32{font-size:11px;display:flex;align-items:center;gap:7px;color:#c8dedd}
+#studio32 .zoom32 input{width:78px;margin:0;cursor:pointer;accent-color:#e1f6e9}
+#studio32 .guide32,#studio32 .meter32{color:white;font-size:12px;line-height:1.65;letter-spacing:.035em;text-shadow:0 1px 4px #03181b,0 1px 12px #03181b;font-variant-numeric:tabular-nums}
+#studio32 .meter32{position:absolute;top:calc(max(env(safe-area-inset-top),22px) + 61px);left:var(--edge);pointer-events:none}
+#studio32 .say32{position:absolute;top:17%;left:50%;transform:translateX(-50%);max-width:85vw;text-align:center;pointer-events:none}
+#studio32 .say32:not(:empty){padding:11px 21px}
+#studio32 #pad32{display:flex;position:absolute;bottom:max(calc(env(safe-area-inset-bottom) + 128px),145px);left:50%;transform:translateX(-50%);gap:7px}
+#studio32 #pad32 button{background:var(--base);border:var(--line);padding:0;width:43px;height:43px;touch-action:none}
+#studio32 #pad32 button:active{color:#143734;background:#ebf6ed}
+.lens32{position:absolute;inset:0;cursor:grab;touch-action:none;background:linear-gradient(0deg,rgba(2,17,23,.28) 0%,transparent 22%,transparent 84%,rgba(2,17,23,.31))}
+.lens32:active{cursor:grabbing}
+.lens32 i{position:absolute;border:solid #fff9;border-width:1px 0 0 1px;width:24px;height:24px;left:var(--edge);top:19%;pointer-events:none}
+.lens32 i:nth-child(2){left:auto;right:var(--edge);transform:rotate(90deg)}
+.lens32 i:nth-child(3){top:auto;bottom:21%;transform:rotate(-90deg)}
+.lens32 i:nth-child(4){left:auto;right:var(--edge);top:auto;bottom:21%;transform:rotate(180deg)}
+#studio32 .flash32:after{content:'';position:absolute;inset:0;background:white;opacity:.52}
+#qualityInfo32{font-size:12px;color:#245848;line-height:1.7;display:flex;justify-content:space-between;align-items:center}#range32{max-width:39%}
+body.touch #topActions{max-width:calc(100vw - 74px)}body.touch #topActions #camera32{padding:6px 9px}
+@media(max-width:660px){
+ #studio32 .tag32{font-size:0;gap:0}#studio32 .switch32{left:46%}
+ #studio32 button{padding:10px 14px;font-size:13px}
+ #studio32 .dock32{grid-template-columns:106px 66px 106px;padding:5px 10px}
+ #studio32 .zoom32 input{width:63px}#studio32 .guide32{max-width:90vw;text-align:center;font-size:11px}
+ #studio32 #quit32{padding:10px 12px}#studio32 #pad32{bottom:155px}
+}
+@media(max-height:485px){#studio32 .guide32,.lens32 i{display:none}#studio32 .foot32{bottom:10px;align-items:flex-end}#studio32 #pad32{bottom:24px;left:18px;transform:none;gap:4px}#studio32 #pad32 button{width:36px;height:36px}}

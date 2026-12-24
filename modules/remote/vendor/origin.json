@@ -1,0 +1,10 @@
+{
+  "package": "peerjs",
+  "version": "1.5.5",
+  "registry": "https://registry.npmjs.org/peerjs/1.5.5",
+  "archive": "https://registry.npmjs.org/peerjs/-/peerjs-1.5.5.tgz",
+  "npmIntegrity": "sha512-viMUCPDL6CSfOu0ZqVcFqbWRXNHIbv2lPqNbrBIjbFYrflebOjItJ4hPfhjnuUCstqciHVu9vVJ7jFqqKi/EuQ==",
+  "browserFile": "peerjs-1.5.5.min.js",
+  "sha256": "7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168",
+  "license": "MIT"
+}

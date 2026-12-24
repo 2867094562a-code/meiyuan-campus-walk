@@ -1,0 +1,220 @@
+{
+ "version": "22-original",
+ "note": "Original deterministic procedural surfaces. No external photographic maps or satellite imagery used.",
+ "materials": {
+  "brick": {
+   "sourceId": "procedural/brick",
+   "meters": 2,
+   "desktop": {
+    "color": "textures/desktop/brick/color.webp",
+    "normal": "textures/desktop/brick/normal.png",
+    "orm": "textures/desktop/brick/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/brick/color.webp",
+    "normal": "textures/mobile/brick/normal.png",
+    "orm": "textures/mobile/brick/orm.png"
+   }
+  },
+  "wall": {
+   "sourceId": "procedural/wall",
+   "meters": 2,
+   "desktop": {
+    "color": "textures/desktop/wall/color.webp",
+    "normal": "textures/desktop/wall/normal.png",
+    "orm": "textures/desktop/wall/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/wall/color.webp",
+    "normal": "textures/mobile/wall/normal.png",
+    "orm": "textures/mobile/wall/orm.png"
+   }
+  },
+  "pave": {
+   "sourceId": "local-metric-22/pave",
+   "meters": 4.8,
+   "desktop": {
+    "color": "textures/desktop/pave/color.webp",
+    "normal": "textures/desktop/pave/normal.png",
+    "orm": "textures/desktop/pave/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/pave/color.webp",
+    "normal": "textures/mobile/pave/normal.png",
+    "orm": "textures/mobile/pave/orm.png"
+   }
+  },
+  "road": {
+   "sourceId": "local-metric-22/road",
+   "meters": 1.6,
+   "desktop": {
+    "color": "textures/desktop/road/color.webp",
+    "normal": "textures/desktop/road/normal.png",
+    "orm": "textures/desktop/road/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/road/color.webp",
+    "normal": "textures/mobile/road/normal.png",
+    "orm": "textures/mobile/road/orm.png"
+   }
+  },
+  "stone": {
+   "sourceId": "procedural/stone",
+   "meters": 2,
+   "desktop": {
+    "color": "textures/desktop/stone/color.webp",
+    "normal": "textures/desktop/stone/normal.png",
+    "orm": "textures/desktop/stone/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/stone/color.webp",
+    "normal": "textures/mobile/stone/normal.png",
+    "orm": "textures/mobile/stone/orm.png"
+   }
+  },
+  "grass": {
+   "sourceId": "procedural/grass",
+   "meters": 2,
+   "desktop": {
+    "color": "textures/desktop/grass/color.webp",
+    "normal": "textures/desktop/grass/normal.png",
+    "orm": "textures/desktop/grass/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/grass/color.webp",
+    "normal": "textures/mobile/grass/normal.png",
+    "orm": "textures/mobile/grass/orm.png"
+   }
+  },
+  "wood": {
+   "sourceId": "procedural/wood",
+   "meters": 1,
+   "desktop": {
+    "color": "textures/desktop/wood/color.webp",
+    "normal": "textures/desktop/wood/normal.png",
+    "orm": "textures/desktop/wood/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/wood/color.webp",
+    "normal": "textures/mobile/wood/normal.png",
+    "orm": "textures/mobile/wood/orm.png"
+   }
+  },
+  "floor": {
+   "sourceId": "procedural/floor",
+   "meters": 2.4,
+   "desktop": {
+    "color": "textures/desktop/floor/color.webp",
+    "normal": "textures/desktop/floor/normal.png",
+    "orm": "textures/desktop/floor/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/floor/color.webp",
+    "normal": "textures/mobile/floor/normal.png",
+    "orm": "textures/mobile/floor/orm.png"
+   }
+  },
+  "libraryBay": {
+   "sourceId": "procedural/libraryBay",
+   "meters": 4,
+   "verticalMeters": 3.6,
+   "source": "Blender 5.3.1 local Cycles high-to-low facade bay; exact BAKE set; ORM G/B artist values only",
+   "desktop": {
+    "color": "textures/desktop/libraryBay/color.webp",
+    "normal": "textures/desktop/libraryBay/normal.png",
+    "orm": "textures/desktop/libraryBay/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/libraryBay/color.webp",
+    "normal": "textures/mobile/libraryBay/normal.png",
+    "orm": "textures/mobile/libraryBay/orm.png"
+   }
+  },
+  "square": {
+   "sourceId": "local-metric-22/square",
+   "meters": 3.6,
+   "desktop": {
+    "color": "textures/desktop/square/color.webp",
+    "normal": "textures/desktop/square/normal.png",
+    "orm": "textures/desktop/square/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/square/color.webp",
+    "normal": "textures/mobile/square/normal.png",
+    "orm": "textures/mobile/square/orm.png"
+   }
+  },
+  "plank": {
+   "sourceId": "local-metric-22/plank",
+   "meters": 3.6,
+   "desktop": {
+    "color": "textures/desktop/plank/color.webp",
+    "normal": "textures/desktop/plank/normal.png",
+    "orm": "textures/desktop/plank/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/plank/color.webp",
+    "normal": "textures/mobile/plank/normal.png",
+    "orm": "textures/mobile/plank/orm.png"
+   }
+  },
+  "rose": {
+   "sourceId": "local-metric-22/rose",
+   "meters": 2.4,
+   "desktop": {
+    "color": "textures/desktop/rose/color.webp",
+    "normal": "textures/desktop/rose/normal.png",
+    "orm": "textures/desktop/rose/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/rose/color.webp",
+    "normal": "textures/mobile/rose/normal.png",
+    "orm": "textures/mobile/rose/orm.png"
+   }
+  },
+  "sward": {
+   "sourceId": "local-metric-22/sward",
+   "meters": 3.2,
+   "desktop": {
+    "color": "textures/desktop/sward/color.webp",
+    "normal": "textures/desktop/sward/normal.png",
+    "orm": "textures/desktop/sward/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/sward/color.webp",
+    "normal": "textures/mobile/sward/normal.png",
+    "orm": "textures/mobile/sward/orm.png"
+   }
+  },
+  "rubber": {
+   "sourceId": "local-metric-22/rubber",
+   "meters": 2.8,
+   "desktop": {
+    "color": "textures/desktop/rubber/color.webp",
+    "normal": "textures/desktop/rubber/normal.png",
+    "orm": "textures/desktop/rubber/orm.png"
+   },
+   "mobile": {
+    "color": "textures/mobile/rubber/color.webp",
+    "normal": "textures/mobile/rubber/normal.png",
+    "orm": "textures/mobile/rubber/orm.png"
+   }
+  }
+ },
+ "budgets": {
+  "desktop": {
+   "textureCount": 42,
+   "totalBytes": 11089686,
+   "gpuBytesWithMipsEstimate": 117440498,
+   "basePixels": 1024,
+   "dataPixels": 512
+  },
+  "mobile": {
+   "textureCount": 42,
+   "totalBytes": 2347891,
+   "gpuBytesWithMipsEstimate": 29360114,
+   "basePixels": 512,
+   "dataPixels": 256
+  }
+ }
+}

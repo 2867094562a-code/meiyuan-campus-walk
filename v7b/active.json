@@ -1,0 +1,12 @@
+{
+  "base": "v7.0-three-exteriors-rc1",
+  "revision": "V7 RC2",
+  "batches": [
+    "landmarks",
+    "dorms",
+    "teaching",
+    "central",
+    "annex"
+  ],
+  "totalAccepted": 64
+}

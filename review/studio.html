@@ -1,0 +1,29 @@
+<!doctype html><html lang=zh><meta charset=utf-8><link rel="icon" href="data:,"><title>独立样板</title><style>body{margin:0;background:#e7e7de}canvas{display:block}</style>
+<script type=module>
+import * as T from '../vendor/three.module.js';
+import {fitLight} from '../v8/kit/fixtures.mjs';
+import {meshKit} from '../v8/kit/geometry.mjs';
+import {buildDormSuite} from '../v9/dorm/suite.mjs';
+import {buildInteriorSpecimen} from '../v8/kit/specimens.mjs';
+import {addOutdoorLights} from '../outdoor-light.js';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(768,480);r.setClearColor(0xdbe4e1);document.body.append(r.domElement);
+window.renderAsset=key=>{
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(64,1.6,.027,95),sun=new T.DirectionalLight(0xfff6e5,1.43);
+ sun.position.set(4,9,6);scene.add(sun,new T.HemisphereLight(0xfff9f3,0xdde8eb,1.79));
+ const view=(p,t)=>{cam.position.set(...p);cam.lookAt(...t)};
+ if(key==='lights'){addOutdoorLights(T,scene,{gameLampLayout:[[-2,0,0],[2,0,0]],plazaWells:[]});view([.6,3.45,6.7],[.3,3.45,0])}
+ else if(['class','round','shelf','case','oak'].includes(key)){
+  const K=meshKit(T,scene);fitLight(K,{class:'A01',round:'A02',shelf:'L01',case:'G03',oak:'L02'}[key],key==='case'?'display':'seminar',0,3,5,7,key==='round'?4:1);
+  K.box(0,3.04,0,5.2,.2,7.3,'#b2b3aa');K.finish();view([.9,-.8,4.1],[0,2.9,.48])
+ }else if(['hall','library','gym','C01','N13'].includes(key)){
+  const g=buildInteriorSpecimen(T,key.endsWith('1')||key==='N13'?'canteen':key,{variant:key,roam:true});scene.add(g);
+  if(key==='hall')view([-7.74,1.74,-3.13],[.3,2.62,2.11]);else if(key==='gym')view([-13.58,4.47,10.5],[1.27,3.46,-.56]);else if(key==='library')view([-1.33,1.49,2.28],[-4.75,1.54,-1.08]);else if(key==='C01')view([-7.91,1.57,6.3],[-.44,1.77,.56]);else view([0,1.59,5.9],[0,2,-2])
+ }else{
+  const g=buildDormSuite(T,{variant:key==='teacher'?'teacher':'student',width:key==='teacher'?5.4:4.08,depth:key==='teacher'?6.4:9.2,ceilingHeight:3.1,gameNumber:key==='teacher'?null:'201',gameKey:({none:'SIMD003',single:'SIMD002',triple:'SIMD004'})[key]||'SIMD001',washSuite:key!=='teacher',doorsOpen:true});
+  scene.add(g.group);if(key==='linen')view([-.26,2.15,2.97],[-1.98,2.16,3.06]);else if(key==='sign')view([.42,1.57,5.97],[.7,1.51,4.6]);else if(key==='teacher')view([0,1.77,2.87],[.3,1.42,-1.2]);else view([0,1.52,4.2],[0,1.49,-1])
+ }
+ r.render(scene,cam);const info={calls:r.info.render.calls,triangles:r.info.render.triangles};
+ scene.traverse(m=>{m.geometry?.dispose();if(m.material)for(let a of [].concat(m.material)){a.map?.dispose();a.dispose()}});
+ return info;
+};window.renderAsset(location.search.slice(1)||'suite');
+</script></html>
