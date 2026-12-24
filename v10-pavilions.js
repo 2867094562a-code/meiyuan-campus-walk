@@ -1,3 +1,4 @@
+import {pair38} from './front-pairs38.mjs';
 // Visible envelope only. The red fascia, glazing and planted forecourt follow public photographs.
 // The door leaves and raised arms below are neutral walk-through scenery, without control logic.
 export function addPavilions(T,scene,pads,S){
@@ -30,15 +31,23 @@ export function addPavilions(T,scene,pads,S){
   const bx=A.x,bz=A.z;
   block('red',0xb83c2b,bx,.524,bz,.397,1.09,.393);
   block('alloy',silver,bx,1.086,bz,.43,.068,.434);
+  block('stone',0x908579,bx,.078,bz,.492,.146,.509);
+  block('alloy',frame,bx,.648,bz+.206,.305,.628,.014);
+  for(const dx of [-1,1])block('alloy',0xd8d3ca,bx+.145*dx,.594,bz+.214,.018,.718,.013);
   const angle=sg*1.327;
   for(let k=0;k<9;k++){
    const L=.385,xx=bx-sg*(k+.5)*L*Math.cos(angle),yy=.884+Math.abs(Math.sin(angle))*(k+.5)*L;
-   block('alloy',k%2?0xd13d32:0xe8e6d5,xx,yy,bz,.386,.112,.084,0,-angle)
+   block('alloy',k%2?0xd13d32:0xe8e6d5,xx,yy,bz,.385,.113,.079,0,-sg*1.327)
   }
   const gx=A.lx;
-  for(const k of [-1,1])block('alloy',0x717d80,gx,.742,bz+k*.873,.107,1.495,.103);
-  for(let j=0;j<9;j++)block('alloy',0x758183,gx,.699,bz+(j-4)*.183,.043,1.13,.037);
-  for(const h of [.137,1.286])block('alloy',silver,gx,h,bz,.072,.073,1.773);
+  block('alloy',0x707472,gx,.109,A.panelZ,.312,.174,2.024);
+  block('alloy',0x464a4b,gx,.325,A.panelZ,.148,.207,1.851);
+  block('glass',0x466269,gx,.845,A.panelZ,.075,.804,1.616);
+  block('alloy',0x989a96,gx,1.384,A.panelZ,.135,.092,1.916);
+  for(const e of [-1,1])block('alloy',0x373b3c,gx,1.284,A.panelZ+e*.865,.147,.141,.149);
+  for(const k of [-1,1])block('alloy',0x717d80,gx,.742,A.panelZ+k*.873,.107,1.495,.103);
+  for(let j=0;j<9;j++)block('alloy',0x758183,gx,.852,A.panelZ+(j-4)*.183,.089,.843,.028);
+  for(const h of [.137,1.286])block('alloy',silver,gx,h,A.panelZ,.072,.073,1.773);
  }
  // A low decorative railing at either end of the planting strip may not obstruct the guide.
  for(const sign of [-1,1]){
@@ -53,4 +62,5 @@ export function addPavilions(T,scene,pads,S){
  }
  const stats={instances:[...rows.values()].reduce((s,u)=>s+u[3].length,0),groups:rows.size,registeredWings:2};
  root.userData.study=stats;
+ pair38(T,scene,S);
 }

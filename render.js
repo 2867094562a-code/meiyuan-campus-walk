@@ -1,3 +1,7 @@
+import {buildFront40} from './public40.mjs';
+import {verge39} from './verge39.mjs';
+import {addCoveredTrack36} from './cover36.mjs';
+import {warm36} from './liner36.mjs';
 import {outdoor24} from './sport24.mjs';
 import {fieldFurniture} from './field23.mjs';
 import {addCourt22} from './atrium22.mjs';
@@ -50,11 +54,11 @@ const P=(v,y,sign)=>[v[0]+nx*sign,y,v[1]+nz*sign];quad(P(a,lo,1),P(b,lo,1),P(b,h
 function furniture(h){for(const f of h.furn){let {x,z,w,d,H,y,type}=f;const clr=type==='shelf'?0x83938a:0xbc9a77;bar([x-w/2,z],[x+w/2,z],y+H-.1,y+H,d,clr);for(const a of [-1,1])bar([x+a*(w*.37)-.055,z],[x+a*(w*.37)+.055,z],y,y+H-.1,d*.7,0x6b7d76);if(type==='shelf'){bar([x-w/2,z],[x+w/2,z],y+.53,y+.59,d,clr);bar([x-w/2,z],[x+w/2,z],y+1.04,y+1.1,d,clr)}}}
 placeSurface(T,scene,S);addTerrainSteps(T,scene,S);
 const grade=campusDatum(T,scene,S);
-addPavilions(T,scene,S.pavilions||[],S);addStreet(T,scene,S);fieldFurniture(T,scene,S);outdoor24(T,scene,S);addStone22(T,scene,S);addCourt22(T,scene,S);addShoreline(T,scene,S);addOutdoorLights(T,scene,S);
+addPavilions(T,scene,S.pavilions||[],S);verge39(T,scene,S);addStreet(T,scene,S);buildFront40(T,scene,S);fieldFurniture(T,scene,S);addCoveredTrack36(T,scene,S);outdoor24(T,scene,S);addStone22(T,scene,S);addCourt22(T,scene,S);addShoreline(T,scene,S);addOutdoorLights(T,scene,S);
 
 for(const h of S.layout){const id=h.id[0],base=id==='D'?0xdacebd:id==='W'?0xbecbc8:id==='L'?0xe5d5b9:0xd5dad1,accent=id==='D'?0x9f8d7b:id==='W'?0x819793:0x97a59d;
 const exterior=createRegistered(T,h.v8ExteriorSource||h);if(exterior){applyFacadeGlass(T,exterior,h.id);applyDaylightReflection(T,ren,exterior);applyAO(T,scene,exterior,h.id);scene.add(exterior);trackShell(T,exterior,h.id);
- const ctl={h,resource:null,get stats(){return this.resource?.stats||null},make(){return this.resource??=addInteriorWallDepth(T,scene,h,sourceForWindowLiner(exterior,h.id))},clear(){this.resource?.dispose();this.resource=null}};
+ const ctl={h,resource:null,get stats(){return this.resource?.stats||null},make(){return this.resource??=addInteriorWallDepth(T,scene,h,sourceForWindowLiner(exterior,h.id))},clear(){if(this.resource)this.resource.closed36=true;this.resource?.dispose();this.resource=null}};
  wallLiners.set(h.id,ctl);}const slabStart=pos.length,raw=[{o:h.ring,h:[]}];structuralSlab(h.levelSlabs?.[0]||raw,.012,0xdddbce,.105);if(!exterior)structuralSlab(raw,h.height,0xc4c7b9,.176);const interiorStart=pos.length;for(let k=slabStart+1;k<interiorStart;k+=3)pos[k]+=S.grade22.pads[h.id]||0;
 for(let level=1;level<h.levels;level++)structuralSlab(h.levelSlabs[level],h.levelYs[level],0xd9d8c8,.16);
 if(!exterior)for(const [a,b,lo,hi] of h.walls){if(lo>0){bar(a,b,lo,hi,.18,base);continue}
@@ -87,11 +91,11 @@ const draw=()=>{
  const farPlane=cam.position.x>2400&&cam.position.z>2400?48:!b32?2800:Math.max(b32.limit,Math.min(b32.baseRange,Math.abs(cam.position.y)+65));
  if(b32){b32.lod.fill(0);b32.culled=0;b32.drawRange=farPlane}
  const prevFog=scene.fog?.density;
- if(prevFog&&b32)scene.fog.density=Math.max(prevFog,1.69/farPlane);
+ if(prevFog&&b32){const high=T.MathUtils.smoothstep(cam.position.y,75,240);scene.fog.density=Math.max(prevFog*(1-.23*high),(1.69-.33*high)/farPlane)}
  
  if(cam.far!==farPlane){cam.far=farPlane;cam.updateProjectionMatrix();frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))}
  scene.userData.updateMirror?.(cam,frustum);
- clipDetails();S.grade22.cull?.(frustum);
+ clipDetails();S.detail40?.(cam);S.grade22.cull?.(frustum);
  const hidden=[];
  scene.userData.distanceDetails.profiles=scene.userData.distanceDetails.omitted=scene.userData.distanceDetails.objects=0;
  for(const [o,b] of samples)if(o.visible){
@@ -105,10 +109,16 @@ function overview(){cam.position.set(-370,430,700);cam.lookAt(50,0,5)}
 function view(st,yaw,pitch){cam.position.set(st.x,st.y+(st.eyeHeight??1.64),st.z);cam.rotation.order='YXZ';cam.rotation.set(pitch,yaw,0)}
 // One optional art liner is resident at a time; no full exterior compilation at startup.
 const refreshInteriors=(camera=cam)=>{
- const point=[camera.position.x,camera.position.z];let current=null,near=null,dist=5.2**2;
+ const track36=scene.userData.track36;
+ if(track36){const [x,z]=track36.shape.uv(camera.position.x,camera.position.z);
+ const close=Math.abs(x-42)<120&&Math.abs(z)<130;track36.open.visible=close||Math.hypot(x,z)<255;
+ track36.inside.visible=close&&camera.position.y<12}
+
+ const point=[camera.position.x,camera.position.z];let current=null,near=null,dist=15**2;
  for(const ctl of wallLiners.values()){const h=ctl.h;const on=camera.position.y<h.height+1.5&&inside(point,h.ring);if(ctl.shellInterior)ctl.shellInterior.visible=on;if(on&&!current)current=wallLiners.get(h.id);
    if(!on&&camera.position.y>=-.25&&camera.position.y<4.3&&h.door?.p){const d=(point[0]-h.door.p[0])**2+(point[1]-h.door.p[1])**2;if(d<dist){dist=d;near=wallLiners.get(h.id)}}}
  const next=current||near||null;if(next!==warmLiner){if(warmLiner)warmLiner.clear();warmLiner=next}
- if(warmLiner){const r=warmLiner.make();if(current===warmLiner){r.setActive(true);applyInteriorGlass(T,r.group)}else{r.setActive(false);r.prewarm()}}
+ if(warmLiner){const r=warmLiner.make();if(typeof document==='undefined'||typeof DecompressionStream==='undefined'){if(current===warmLiner){r.setActive(true);applyInteriorGlass(T,r.group)}else{r.setActive(false);r.prewarm()}}
+  else{warm36(T,warmLiner.h,r);const active=current===warmLiner&&r.stats.built;r.setActive(active);if(active)applyInteriorGlass(T,r.group)}}
 };
 return {THREE:T,scene,cam,renderer:ren,overview,view,wallLiners,refreshInteriors,render:()=>{refreshInteriors();draw()},triangles:pos.length/9,canvas:ren.domElement}}

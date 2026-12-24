@@ -1,3 +1,4 @@
+import {wireExpand40} from '../../expand40.mjs';
 import schoolMark from './brand.mjs';
 // Menu and the first frame share a single view of the reconstructed lake.
 // The menu shares the opening camera with frame zero of the actual scene.
@@ -14,6 +15,7 @@ function markup(){return `<div class="mx-photo" aria-hidden="true"></div>
 <div class="mx-vig" aria-hidden="true"></div>
 <div class="mx-brand"><div><b>湄洲湾职业技术学院</b><small>HANJIANG CAMPUS　·　PUTIAN</small></div></div>
 <nav class="mx-ruler" aria-label="漫游工具">
+<button type="button" data-expand40="menu" aria-pressed="false" title="全屏"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M8 3H3v5m13-5h5v5m0 8v5h-5M8 21H3v-5"/></svg><span>全屏</span></button>
 <button data-c="opt" aria-expanded="false" type="button"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>设置</button>
 <button data-c="link" type="button"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.5-6 6.5-6s6.5 2 6.5 6m0-15.5a3.5 3.5 0 0 1 0 7m2 3c2.5.7 4 2 4 5.5"/></svg>联机</button>
 <button type="button" data-c="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11.5v5m0-9v.1"/></svg>关于</button>
@@ -42,7 +44,7 @@ export function createOpening({THREE,scene,camera,renderer,data,enterPose,onFini
  const getEnd=()=>Object.assign({},poseDefault,typeof enterPose==='function'?enterPose():enterPose);
  const touch=()=>typeof isTouch==='function'?!!isTouch():isTouch!=null?!!isTouch:matchMedia('(pointer:coarse)').matches;
  if(!doc.querySelector('link[data-campus-opening]')){const style=doc.createElement('link');style.rel='stylesheet';style.href=STYLE;style.dataset.campusOpening='';doc.head.append(style)}
- const pane=doc.createElement('div');pane.className='mxi';pane.innerHTML=markup();mount.append(pane);
+ const pane=doc.createElement('div');pane.className='mxi';pane.innerHTML=markup();mount.append(pane);wireExpand40(doc);
  const title=pane.querySelector('.mx-brand');
  if(schoolMark){
   const mark=new Image();mark.alt='湄洲湾职业技术学院';mark.width=2048;mark.height=373;

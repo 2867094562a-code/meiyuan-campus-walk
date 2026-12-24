@@ -70,6 +70,17 @@ export function buildDormSuite(T,o={}){
  const folds34=linen.length?new T.Group():null,clothBatch34=folds34?meshKit(T,folds34):null;
  if(folds34)folds34.name='床帘 · 虚拟布料变化';
  const gameNumber=o.gameNumber||null;
+ // Private exhibit objects remain on the room side of the front wall, never in a hallway.
+ let mix41=2166136261;
+ for(const c of String(o.gameKey||'sample'))mix41=Math.imul(mix41^c.charCodeAt(0),16777619);
+ const hasRack41=!!(!teacher&&!only&&!catalogBal&&o.gameKey&&(mix41>>>0)%5<2);
+ if(hasRack41){
+   const x=-1.371,z=fr-th-.143;
+   block('shoe-shelf41',x,z,.60,.253,0,.64);
+   for(const j of [-1,1])K.box(x+j*.29,.32,z,.020,.64,.253,'#bea178');
+   for(const y of [.067,.249,.431,.629])K.box(x,y,z,.56,.020,.25,'#d3b68c');
+   K.box(x,.334,z+.117,.56,.564,.009,'#a58b69')
+ }
  if(gameNumber){
   K.box(.858,1.57,fr+.012,.404,.216,.024,'#c5c2b5','metal');
   K.label(.858,1.586,fr+.026,.388,.155,gameNumber,'#fffaf0','#305350');
@@ -137,10 +148,27 @@ export function buildDormSuite(T,o={}){
     const cloth=linen.find(c=>c.bed===i);
     if(cloth&&Htop>2.34)clothBatch34.at(cx,0,cz,yaw,()=>hangLinen(clothBatch34,cloth,Htop,gu-gw/2));
     for(const b of [-1,1])K.rod([-1.013,Htop,b*.468],[1.013,Htop,b*.468],.010,'#a5b0a5','metal',5);
-    sub=i===1?'wardrobe-shelves':null;mb(bed+'-cabinet',-.758,.794,-.018,.456,1.566,.87,shelf);K.box(-.758,.784,.424,.414,1.48,.025,'#d3ae7b');
-    K.rod([-.60,.744,.453],[-.60,.884,.453],.012,C.steel,'metal',6);
+    sub=i===1?'wardrobe-shelves':null;// Split doors, top shelf and hanging rail. The drawer and pass-through sit on the other side.
+    const [wx,wz]=P(-.758,-.012);block(bed+'-cabinet',wx,wz,.456,.911,.011,1.577,yaw);
+    for(const m of [-1,1])K.box(-.758+.216*m,.794,-.018,.024,1.566,.87,shelf);
+    for(const y of [.023,1.136,1.565])K.box(-.758,y,-.018,.408,.024,.868,shelf);
+    K.box(-.758,.794,-.444,.408,1.518,.018,shelf);
+    K.rod([-.960,1.021,-.008],[-.556,1.021,-.008],.012,C.steel,'metal',9);
+    for(const [y,h,grip] of [[.580,1.093,.84],[1.355,.434,1.218]]){
+      K.box(-.758,y,.429,.419,h,.024,'#d4b181');
+      K.box(-.758,y+h/2-.008,.442,.411,.008,.002,'#dfbc8b');
+      K.rod([-.602,grip-.046,.462],[-.602,grip+.046,.462],.007,C.dark,'metal',6);
+      for(const a of [-1,1])K.rod([-.602,grip+a*.046,.441],[-.602,grip+a*.046,.462],.007,C.dark,'metal',6)
+    }
     sub=null;mb(bed+'-desktop',.218,deskHeight-.026,.045,1.41,.052,.666,C.desk);
-    sub=i===1?'wardrobe-shelves':null;mb(bed+'-drawercase',.812,.364,-.102,.24,.682,.46,shelf);for(let j=0;j<3;j++){K.box(.812,.166+j*.203,.143,.216,.183,.043,'#b69975');K.box(.812,.175+j*.203,.172,.092,.013,.016,C.steel,'metal')}
+    sub=i===1?'wardrobe-shelves':null;mb(bed+'-drawercase',.803,.356,-.096,.25,.700,.462,shelf);
+    for(const [y,h] of [[.263,.48],[.602,.175]]){
+      K.box(.803,y,.146,.232,h,.022,'#c9a471');
+      K.box(.803,y+h*.30,.167,.094,.014,.020,C.dark,'metal')
+    }
+    // A small plastic inset grommet at the rear edge, no real electrical routing.
+    K.rod([-.335,deskHeight-.001,-.067],[-.335,deskHeight+.003,-.067],.030,'#969791','metal',12);
+    K.rod([-.335,deskHeight+.003,-.067],[-.335,deskHeight+.004,-.067],.022,C.dark,'metal',12);
     for(let j=0;j<3;j++)mb(bed+'-shelf-'+j,.227,.89+j*.237,-.270,1.39,.034,.315,shelf);
     for(let part of [-.19,.41])K.box(part,1.238,-.269,.021,.658,.304,'#d1ac7b');
     K.box(.223,1.205,-.431,1.41,.695,.017,'#b58d62');
@@ -223,7 +251,7 @@ export function buildDormSuite(T,o={}){
  roles.push({kind:teacher?'studio':'dorm',title:role,objects:teacher?['一张低床、独立写字桌与书架']:['六个银灰金属高架床单元，每单元一套独立桌椅、柜架、直梯']},{kind:'porch',title:study?.title??'内收阳台',objects:[study?.geometryVariant??'低窗台、可开启的玻璃阳台门、足底支承和护栏']});
  let sanitary=null;if(withSan){const pod=createSanitaryPod(T,{x:hw,z:(B+bk)/2,height:H,connector:bDepth});sanitary=pod.sanitary;g.add(pod.group);colliders.push(...pod.colliders);supports.push(...pod.supports);for(const d of pod.doors){g.add(d.leaf);doors.push(d)}portals.push(...pod.portals);roles.push({kind:'service',title:'干区与两处分间 · 虚构',objects:['淋浴、外部洗漱、独立蹲厕']})}
  const coreBounds=[-hw,bk,hw,fr],bounds=sanitary?[-hw,Math.min(bk,sanitary.bounds[1]),sanitary.bounds[2],fr]:coreBounds;
- const features={linen,gameNumber,kind:'functional',colliders,seats,beds,doors,supports,coreBounds,bounds,sanitary,entrance:{x:0,z:fr,y:0,forward:[0,-1]},balcony:{point:balP,doorId:'suite-balcony',recessed:true,side:'back',verified:o.balcony?.verified===true,depth:bDepth,standable:true,type:balconyType??'neutral',source:study?.source??null,note:study?.status??null,doorClear:balWidth,threshold:balconyDeck?.threshold??null},scope:'Independent game furniture study, not a real student room or apartment'};
+ const features={linen,hasRack41,gameNumber,kind:'functional',colliders,seats,beds,doors,supports,coreBounds,bounds,sanitary,entrance:{x:0,z:fr,y:0,forward:[0,-1]},balcony:{point:balP,doorId:'suite-balcony',recessed:true,side:'back',verified:o.balcony?.verified===true,depth:bDepth,standable:true,type:balconyType??'neutral',source:study?.source??null,note:study?.status??null,doorClear:balWidth,threshold:balconyDeck?.threshold??null},scope:'Independent game furniture study, not a real student room or apartment'};
  g.name=teacher?'教师单人公寓 · 虚构样板':'六人上床下桌 · 虚构样板';g.userData={...g.userData,catalogAsset:{...DORM_ASSETS[teacher?'teacher-suite':'student-suite']},kind:'library',actualKind:teacher?'teacher-studio':'dorm-six',localRoomUses:roles,ceilingGroup:'V8_ROAM_CEILING',placementProfile:{entranceX:0,openFrontZ:fr,endZ:roomP[1],actualTop:H},sourceType:'家具类型参照；非真实寝室位置、房号或测绘尺寸'};
  if(catalogBal){const leaf=doors.find(x=>x.id==='suite-balcony').leaf;for(const m of [...g.children])if(!(m.isMesh||m===leaf||m===balconyDeck.group)){g.remove(m);m.traverse(n=>{if(n.isMesh){n.geometry?.dispose?.();n.material?.dispose?.()}})}
   const shot=new T.Box3().setFromObject(g),mid=shot.getCenter(new T.Vector3());for(const m of g.children){m.position.x-=mid.x;m.position.z-=mid.z;}g.name=study.title;g.userData.catalogAsset={...balconyDeck.group.userData.catalogAsset};g.userData.geometryBasis={source:study.source,registration:'unlocated public exhibit',doorIncluded:true};}

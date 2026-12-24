@@ -97,7 +97,7 @@ export function createDoorSystem(T,scene,opts={}){
   if(g0<0&&g1>g0+.000001)return false;
   if(l.fixed)return true;
   const [u,v]=local(l,end.x,end.z),du=dx*l.c+dz*l.s,dv=-dx*l.s+dz*l.c;
-  if(u<Math.min(.10,l.L*.16)||u>l.L+radius*.45||Math.abs(dv)<len*.23||dv*v>=0&&g0>=0)return true;
+  if(u<Math.min(.10,l.L*.16)||u>l.L+radius||Math.abs(dv)<len*.23||dv*v>=0&&g0>=0)return true;
   const slide=u<0?0:u>l.L?l.L:u;const cx=l.wx+slide*l.c,cz=l.wz+slide*l.s;
   // A genuine independent wall/jamb between the body and leaf takes priority.
   if(base.blocked){for(let i=1;i<=3;i++){let k=i/3;const p=[end.x+(cx-end.x)*k,end.z+(cz-end.z)*k];if(base.blocked(p,st.y,H)){

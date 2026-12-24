@@ -1,3 +1,4 @@
+import {wellBases40} from './wells40.mjs';
 import {gateGrove25} from './fore25.mjs';
 import {pool25} from './pool25.mjs';
 import {axisPaving} from './axis25.mjs';
@@ -26,9 +27,8 @@ export function addStreet(T,scene,S){
  ribbon.position.set(center,.16,308);root.add(ribbon);box(0xc9c6ba,center,.235,308,6.4,.47,1.28);
  for(let i=0;i<14;i++)box(0xe6decf,center-2.4+i*.34,.53+Math.sin(i*.18)*.175,308,.345,.23+Math.sin(i*.18)*.35,.58);
  // Parallel tree wells seen on the central plaza. Keep the walkable lanes open.
+ wellBases40(T,root,S);
  for(const t of S.plazaWells){
-  box(0x995140,t.x,.065,t.z,2.58,.391,2.58);box(0xbbb7ac,t.x,.273,t.z,2.605,.043,2.605);
-  box(0x645a40,t.x,.29,t.z,2.23,.026,2.23);
   for(let i=0;i<12;i++){const a=i*Math.PI/6;plant(i%3?0x597638:0x718548,t.x+Math.cos(a)*.96,.42,t.z+Math.sin(a)*.96,.38,.23,.37,a)}
  }
  const xg=119.85;
@@ -39,7 +39,7 @@ export function addStreet(T,scene,S){
  for(let j=0;j<7;j++)for(let i=-56;i<=56;i++){
   const X=ax23+i*.314+j%2*.141,Z=az+.332+j*.452,mid=Math.abs(i)<34;
   if(mid&&j<=2)continue;
-  plant((i+j)%4===0?0x879c39:0x768433,X,.198+.113*rnd(i*18+j*13),Z,.244,j===6?.146:.157+rnd(i+j)*.063,.247,i*.9+j,[0xd5bc68,0xe1c36f,0xe8cf78,0xdfb966,0xc89963][Math.abs(i*5+j*6+(i%7))%5])
+  plant((i+j)%4===0?0x93a74b:0x869941,X,.268+.103*rnd(i*18+j*13),Z,.244,j===6?.202:.195+rnd(i+j)*.061,.247,i*.9+j,[0xd5bc68,0xe1c36f,0xe8cf78,0xdfb966,0xc89963][Math.abs(i*5+j*6+(i%7))%5])
  }
  blooms23(T,root,ax23,az);
  for(let j=0;j<3;j++)for(let i=-56;i<=56;i++)plant(j===0?0x9f2637:0x78813c,ax23+i*.304+j*.03,.438-.043*j+.047*rnd(3*j+i),az+1.30+j*.245,.248,.176+.033*rnd(i+j*4),.24,i*.3261,j===0?0xdf858e:0xe3eea8);

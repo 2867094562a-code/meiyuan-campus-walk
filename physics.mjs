@@ -1,3 +1,8 @@
+import {promenade40} from './promenade40.mjs';
+import {edgeFloor39} from './verge39.mjs';
+import {blocks38} from './front-pairs38.mjs';
+import {trackZone36} from './cover36.mjs';
+import {facadeBodies36} from './v6-secondary.js';
 import {step27}from './porches27.mjs';
 import {profileCollision25} from './wing25.mjs';
 import {stepSurface} from './landings22.mjs';
@@ -44,8 +49,9 @@ export function createPhysics(S){applyFacadeLevels(S);const shore=shorelinePhysi
    const u=x*ca24-z*sa24,v=x*sa24+z*ca24;
    return ps24.nets.some(([a,b,A,B])=>u>Math.min(a,A)-R-.048&&u<Math.max(a,A)+R+.048&&v>Math.min(b,B)-R-.048&&v<Math.max(b,B)+R+.048)||ps24.pools.some(([a,b,w,h])=>Math.abs(u-a)<w*.5+.27+R&&Math.abs(v-b)<h*.5+.27+R)
  }
- const frontBody=profileCollision25(S),decks=step27(S);
- function blocked(p,y,H=1.72){if(frontBody(p,y,H,R)||decks.blocks(p,y,H,R)||decks.surface(p)>y+.242||poolEdge24(p))return true;if(shore.blocks(p,y,H)||steps(p)>y+.242)return true;for(const f of S.propBlocks||[]){if(y<f.y+f.H-.01&&y+H>f.y+.015&&(f.radius?Math.hypot(p[0]-f.x,p[1]-f.z)<f.radius+R:Math.abs(p[0]-f.x)<f.w/2+R&&Math.abs(p[1]-f.z)<f.d/2+R))return true;}if(water.some(w=>inParts(p,w.parts))&&!S.winter31?.ice(p))return true;
+ const publicFront40=promenade40(S);
+ const pairedBody38=blocks38(S),covered36=trackZone36(S),court36=S.gates?.some(h=>h.id==="GATE-SECOND")?facadeBodies36(S):null,frontBody=profileCollision25(S),decks=step27(S);
+ function blocked(p,y,H=1.72){if(publicFront40?.blocked(p,y,H,R))return true;const indoor36=covered36?.blocked(p,y,H,R);if(indoor36!=null)return indoor36;if(pairedBody38(p,y,H,R)||court36?.test(p,y,H,R)||frontBody(p,y,H,R)||decks.blocks(p,y,H,R)||decks.surface(p)>y+.242||poolEdge24(p))return true;if(shore.blocks(p,y,H)||steps(p)>y+.242)return true;for(const f of S.propBlocks||[]){if(y<f.y+f.H-.01&&y+H>f.y+.015&&(f.radius?Math.hypot(p[0]-f.x,p[1]-f.z)<f.radius+R:Math.abs(p[0]-f.x)<f.w/2+R&&Math.abs(p[1]-f.z)<f.d/2+R))return true;}if(water.some(w=>inParts(p,w.parts))&&!S.winter31?.ice(p))return true;
 for(const h of houses){if(!near(p,h,1))continue;
 if(perimeterBlocked(h,p,y,H)||hitsFlightGuard(h,p,y,H,R))return true;
 if(inside(p,h.ring)){
@@ -54,7 +60,7 @@ for(let lev=1;lev<h.levels;lev++){const slab=h.levelYs[lev];if(y<slab-.045&&y+H>
 }
 if(h.furn)for(const f of h.furn)if(y<f.y+f.H-.01&&y+H>f.y&&p[0]>f.x-f.w/2-R&&p[0]<f.x+f.w/2+R&&p[1]>f.z-f.d/2-R&&p[1]<f.z+f.d/2+R)return true;
 }return false}
-function support(p,y){if(S.winter31?.ice(p))return S.winter31.height(p);let top=Math.max(shore.floor(p),steps(p),decks.surface(p));for(const h of houses){if(!near(p,h,.02)||!inside(p,h.ring)) continue;for(const s of h.flights){if(s.start>y+.24||s.end<top)continue;const [u,v]=local(p,s);if(Math.abs(v)>s.width/2+.06||u< -s.run/2-.11||u>=s.run/2+.13)continue;
+function support(p,y){const bed36=covered36?.level(p,y);if(bed36!=null)return bed36;if(S.winter31?.ice(p))return S.winter31.height(p);let top=Math.max(publicFront40?.level(p)||0,edgeFloor39(S,p),shore.floor(p),steps(p),decks.surface(p));for(const h of houses){if(!near(p,h,.02)||!inside(p,h.ring)) continue;for(const s of h.flights){if(s.start>y+.24||s.end<top)continue;const [u,v]=local(p,s);if(Math.abs(v)>s.width/2+.06||u< -s.run/2-.11||u>=s.run/2+.13)continue;
 const step=s.run/s.steps,dy=s.rise/s.steps,q=s.start+Math.max(0,Math.min(s.steps,Math.ceil((u+s.run/2)/step-1e-6)))*dy;if(q<=y+.24)top=Math.max(top,q);}
 for(let l=h.levels-1;l>0;l--){if(h.levelYs[l]<=y+.24&&floorContains(h,l,p)){top=Math.max(top,h.levelYs[l]);break}}
 }return S.winter31&&top<.048?Math.max(top,S.winter31.snowAt(p)):top}

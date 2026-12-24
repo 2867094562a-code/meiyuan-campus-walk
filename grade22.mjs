@@ -90,7 +90,7 @@ export function placeSurface(T,scene,S){
   for(let t=0,j=0,k=0,p=0;t<n;t++){
    const v=data[k++];let c=cache.get(v);if(!c){c=new T.Color(v);cache.set(v,c)}
    for(let u=0;u<3;u++){
-    pos[j]=data[k++];pos[j+2]=data[k++];pos[j+1]=data[k++];local[p++]=data[k++];col[j]=c.r;col[j+1]=c.g;col[j+2]=c.b;j+=3;
+    pos[j]=data[k++];pos[j+2]=data[k++];pos[j+1]=data[k++]+(i===1?.00185:0);local[p++]=data[k++];col[j]=c.r;col[j+1]=c.g;col[j+2]=c.b;j+=3;
    }
   }
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));
