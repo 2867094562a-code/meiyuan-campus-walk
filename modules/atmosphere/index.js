@@ -1,3 +1,4 @@
+import {makeClock43} from './cycle43.mjs';
 import {initialWater25} from '../../pool25.mjs';
 import {winterFlakes} from './winter24.mjs';
 import {prepareLakeReflection}from './reflect.mjs';
@@ -7,7 +8,7 @@ import {precipitation} from './rain.js';
 const TAU=Math.PI*2;
 // Hours use a 24-hour local artistic cycle, not an ephemeris. No remote textures or network needed.
 import {deposit25} from './deposit25.mjs';
-export function createAtmosphere({THREE:T,scene,camera,renderer,data:S,quality='auto',onNightChange,cycleSeconds=720,occluderRings=[],groundY=.009,waterY=.034}){
+export function createAtmosphere({THREE:T,scene,camera,renderer,data:S,quality='auto',onNightChange,cycleSeconds=1200,occluderRings=[],groundY=.009,waterY=.034}){
  const low=quality==='low'||(quality!=='high'&&((typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches)||(globalThis.navigator?.deviceMemory||8)<=4));
  const oldFog=scene.fog,oldBg=scene.background;const fog=new T.FogExp2(0xbac9da,.00065);
  scene.fog=fog;const bg=new T.Color();scene.background=bg;
@@ -29,7 +30,12 @@ export function createAtmosphere({THREE:T,scene,camera,renderer,data:S,quality='
  const mesh=new T.Mesh(g,mat);mesh.name='Campus water / '+f.kind;mesh.position.y=waterY;mesh.renderOrder=2;scene.add(mesh);waters.push({g,dep,bed,bedMat,mesh,mat});}}
  const shelter=partsIndex([...(S.layout||[]).filter(h=>h.ring).map(h=>({o:h.ring})),...occluderRings.map(o=>({o}))]);
  const precip=precipitation(T,scene,{low,shelter,lakes:waterParts,hard:partsIndex(hardParts),groundY,waterY});
- function setTime(v,instant=false){if(v==='auto'){tm='auto';return;}if(v==='day'||v==='night'||(typeof v==='number'&&Number.isFinite(v))){tm=typeof v==='number'?'fixed':v;targetH=v==='day'?14:v==='night'?23:((v%24)+24)%24;if(!now||instant)hour=targetH;}}
+ const solarClock=makeClock43(cycleSeconds);
+ function setCyclePaused(paused,restore){
+  if(tm!=='auto')return;
+  hour=targetH=Number.isFinite(restore)?solarClock.seek(restore,paused):solarClock.hold(paused)
+ }
+ function setTime(v,instant=false){if(v==='auto'){if(tm!=='auto')solarClock.seek(hour);tm='auto';return;}if(v==='day'||v==='night'||(typeof v==='number'&&Number.isFinite(v))){tm=typeof v==='number'?'fixed':v;targetH=v==='day'?14:v==='night'?23:((v%24)+24)%24;if(!now||instant)hour=targetH;}}
  let flakes=null,flurry=0;const coat25=deposit25(scene);
  function setWeather(v){
    const level=v==='blizzard'?2:v==='snow'?1:0;
@@ -38,7 +44,7 @@ export function createAtmosphere({THREE:T,scene,camera,renderer,data:S,quality='
    scene.userData.weatherHook31?.(level?v:v==='rain'||v==='rainy'?'rain':'clear');
    if(level){weather=v;if(!flakes)flakes=winterFlakes(T,scene,low);return}if(v==='rain'||v==='rainy')weather='rain';else if(v==='clear'||v==='sunny'||v==='sun')weather='clear';}
  function update(dt=0,elapsed,player){if(disposed)return;dt=Math.max(0,Math.min(Number.isFinite(dt)?dt:0,.15));now=Number.isFinite(elapsed)?elapsed:now+dt;
- if(tm==='auto'){hour=(hour+dt*24/Math.max(60,cycleSeconds))%24;targetH=hour;}else{const delta=((targetH-hour+36)%24)-12;hour=(hour+delta*(1-Math.exp(-dt*1.7))+24)%24;}
+ if(tm==='auto'){hour=targetH=solarClock.read();}else{const delta=((targetH-hour+36)%24)-12;hour=(hour+delta*(1-Math.exp(-dt*1.7))+24)%24;}
  wet+=(Number(weather==='rain')-wet)*(1-Math.exp(-dt*1.05));if(Math.abs(wet-Number(weather==='rain'))<.001)wet=Number(weather==='rain');
  const heavy=weather==='blizzard';flurry=(weather==='snow'||heavy)?1.-(1.-flurry)*Math.exp(-dt*1.8):0;coat25(flurry*(heavy?1.88:1));
  const theta=(hour-6)/24*TAU,alt=Math.sin(theta)*.86,day=smooth(-.18,.18,alt),tw=(1-smooth(.04,.414,Math.abs(alt)))*smooth(-.25,-.065,alt);
@@ -63,5 +69,5 @@ export function createAtmosphere({THREE:T,scene,camera,renderer,data:S,quality='
  update(0,0);
  let releaseMirror=null;
  const prepareMirror=async()=>{if(!releaseMirror)releaseMirror=await prepareLakeReflection(T,scene,camera,renderer,low,sky,waters,[hemi,key,fill],shared,waterY)};
- return {prepareMirror,setTime,setWeather,update,getState:()=>({hour,timeMode:tm,day:shared.day.value,night:1-smooth(-.16,.13,Math.sin((hour-6)/24*TAU)*.86),weather,rain:wet,snow:flurry,flakeCount:flurry?flakes?.count||0:0,quality:low?'low':'high',waterParts:waterParts.length,shelters:shelter.length,...precip.stats}),isSheltered:(x,z)=>contains(shelter,x,z),isWater:(x,z)=>contains(waterParts,x,z),dispose(){if(disposed)return;disposed=true;releaseMirror?.();precip.dispose();flakes?.dispose();scene.remove(sky,hemi,key,key.target,fill);skyGeo.dispose();skyMat.dispose();shared.noiseMap.value.dispose();for(const w of waters){scene.remove(w.mesh,w.bed);w.mat.dispose();w.bedMat.dispose();w.dep.dispose();w.g.dispose();}if(scene.fog===fog)scene.fog=oldFog;if(scene.background===bg)scene.background=oldBg;}};
+ return {prepareMirror,setTime,setWeather,setCyclePaused,update,getState:()=>({hour,cyclePaused:tm==='auto'&&solarClock.isPaused(),cycleSeconds,timeMode:tm,day:shared.day.value,night:1-smooth(-.16,.13,Math.sin((hour-6)/24*TAU)*.86),weather,rain:wet,snow:flurry,flakeCount:flurry?flakes?.count||0:0,quality:low?'low':'high',waterParts:waterParts.length,shelters:shelter.length,...precip.stats}),isSheltered:(x,z)=>contains(shelter,x,z),isWater:(x,z)=>contains(waterParts,x,z),dispose(){if(disposed)return;disposed=true;releaseMirror?.();precip.dispose();flakes?.dispose();scene.remove(sky,hemi,key,key.target,fill);skyGeo.dispose();skyMat.dispose();shared.noiseMap.value.dispose();for(const w of waters){scene.remove(w.mesh,w.bed);w.mat.dispose();w.bedMat.dispose();w.dep.dispose();w.g.dispose();}if(scene.fog===fog)scene.fog=oldFog;if(scene.background===bg)scene.background=oldBg;}};
 }

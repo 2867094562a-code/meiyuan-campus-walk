@@ -75,10 +75,43 @@ ctrl=createControls({isPlaying:()=>playing&&!chatTyping37&&!photo?.active,pause:
 sky=createAtmosphere({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S});
 const updateLights=campusLights(r.THREE,r.scene,r.cam,S);
 const winter=createIceGame({S,r,st,phy,v9,indoors,playing:()=>playing,yaw:()=>[yaw,pitch],setLook:(x,y)=>{yaw=x;pitch=y}});
-const env={time:'auto',weather:'clear'};
-try{const saved=JSON.parse(localStorage.getItem('mzu.environment.v22')||'{}');if(['day','night','auto'].includes(saved.time))env.time=saved.time;if(['rain','clear','snow','blizzard'].includes(saved.weather))env.weather=saved.weather}catch{}
-const syncEnv=()=>{sky.setTime(env.time);sky.setWeather(env.weather);$('skyTime').value=env.time;$('skyWeather').value=env.weather;try{localStorage.setItem('mzu.environment.v22',JSON.stringify(env))}catch{}};
-$('skyTime').onchange=e=>{env.time=e.target.value;syncEnv()};$('skyWeather').onchange=e=>{env.weather=e.target.value;syncEnv()};syncEnv();
+const env={time:'auto',weather:'clear',paused:false,hour:6};
+try{
+ const v=JSON.parse(localStorage.getItem('mzu.environment.v22')||'{}');
+ if(['day','night','auto'].includes(v.time))env.time=v.time;
+ if(['rain','clear','snow','blizzard'].includes(v.weather))env.weather=v.weather;
+ env.paused=env.time==='auto'&&v.paused===true;
+ if(Number.isFinite(v.hour)&&v.hour>=0&&v.hour<24)env.hour=v.hour
+}catch{}
+const clockBtn=$('holdCycle43');
+function saveClock43(){
+ if(env.time==='auto')env.hour=sky.getState().hour;
+ try{localStorage.setItem('mzu.environment.v22',JSON.stringify(env))}catch{}
+}
+function clockUI43(){
+ clockBtn.disabled=env.time!=='auto';
+ clockBtn.setAttribute('aria-pressed',String(env.paused));
+ clockBtn.textContent=clockBtn.disabled?'已固定时段':env.paused?'恢复昼夜循环':'暂停昼夜循环';
+ const m=Math.floor(env.hour*60);
+ $('cycleLabel43').textContent=clockBtn.disabled?'选择自动昼夜即可恢复循环':env.paused?'已停在 '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):'白天 10 分钟 · 夜晚 10 分钟'
+}
+sky.setTime(env.time,true);sky.setWeather(env.weather);
+if(env.time==='auto')sky.setCyclePaused(env.paused,env.hour);
+$('skyTime').value=env.time;$('skyWeather').value=env.weather;clockUI43();
+$('skyTime').onchange=e=>{
+ env.time=e.target.value;env.paused=false;sky.setTime(env.time);
+ if(env.time==='auto')sky.setCyclePaused(false);
+ saveClock43();clockUI43()
+};
+$('skyWeather').onchange=e=>{env.weather=e.target.value;sky.setWeather(env.weather);saveClock43()};
+clockBtn.onclick=()=>{
+ if(env.time!=='auto')return;
+ env.paused=!env.paused;sky.setCyclePaused(env.paused);
+ saveClock43();clockUI43();refreshMenu=true
+};
+window.addEventListener('pagehide',saveClock43);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveClock43()});
+
 let finishMaterial=null,finishError=null;
 const materialReady=applyCampusMaterials({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,quality:ctrl.mobile()?'mobile':'desktop'}).then(v=>(finishMaterial=v)).catch(e=>{finishError=String(e);console.error('校园材质加载失败',e);return null});
 const landscapeReady=materialReady.then(()=>applyCampusLandscape({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,quality:ctrl.mobile()?"mobile":"desktop"}));
@@ -95,7 +128,7 @@ function landing38(){
  if(!basePhysics.blocked([mark.x,z],0,1.72)){st.x=mark.x;st.z=z}
 }
 opening=createOpening({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,enterPose:()=>{landing38();return {x:st.x,y:st.y+st.eyeHeight,z:st.z,yaw,pitch}},ready:false,onGuide:openMap,onLink:openRoom,isTouch:()=>ctrl.mobile(),onSettings:()=>ctrl.open(),night:()=>sky.getState().night,onFinish:p=>{yaw=p.yaw;pitch=p.pitch;document.body.classList.remove('atlasOpening');started=true;mapping=false;ui(true);$('enter').textContent='继续步行　↗';r.view(st,yaw,pitch)}});
-$('intro').hidden=true;$('status').textContent='V42 · 发布验收';
+$('intro').hidden=true;$('status').textContent='V43 · 名墙与昼夜';
 document.addEventListener('mousemove',e=>{if(!photo?.active&&!chatTyping37&&playing&&!ctrl.mobile()&&(document.pointerLockElement||e.buttons===1))ctrl.mouseLook(e.movementX,e.movementY)});
 const canvas=$('mc'),ctx=canvas.getContext('2d');let rings=[...S.layout.map(h=>h.ring),...S.land.flatMap(f=>f.parts.map(q=>q.o))],all=rings.flat(),xb=Math.min(...all.map(x=>x[0])),xt=Math.max(...all.map(x=>x[0])),zb=Math.min(...all.map(x=>x[1])),zt=Math.max(...all.map(x=>x[1]));const sc=Math.min((canvas.width-36)/(xt-xb),(canvas.height-36)/(zt-zb)),mp=p=>[18+(p[0]-xb)*sc,18+(p[1]-zb)*sc],line=q=>{q.forEach((v,k)=>{const [x,y]=mp(v);k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath()};
 function map(){ctx.clearRect(0,0,canvas.width,canvas.height);for(const g of S.land){ctx.fillStyle=({lake:'#7cafbb',track:'#c38f79',courts:'#a5b7a5',entrepreneur_zone:'#d58642',vehicle_road:'#8d9a94',pedestrian_plaza:'#d9c79e'})[g.kind]||'#bdc9b6';for(const p of g.parts){ctx.beginPath();line(p.o);p.h.forEach(line);ctx.fill('evenodd')}}
