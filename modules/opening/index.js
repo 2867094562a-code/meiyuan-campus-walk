@@ -28,6 +28,7 @@ function markup(){return `<div class="mx-photo" aria-hidden="true"></div>
 <button class="mx-secondary" type="button" data-c="guide"><svg viewBox="0 0 24 24"><path d="M2.5 5 9 2.8 15 5l6.5-2.2V19L15 21.2 9 19l-6.5 2.2zM9 2.8V19m6-14v16.2"/></svg>校园导览</button>
 </div>
 <div class="mx-foot"><div class="mx-load" role="status" aria-live="polite"></div><span class="mx-picture"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>叠翠湖畔 · 三维场景</span></div></section>
+<footer class="mx-icp44" style="position:absolute;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:3;text-align:center;color:#fffdf6;font:400 12px/1.5 system-ui,sans-serif;text-shadow:0 1px 4px #132b34"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-offset:2px;pointer-events:auto;">闽ICP备2023017518号</a></footer>
 <section class="mx-options" role="dialog" aria-label="游览设置" hidden>
 <b>游览设置</b><label><input data-c="reduce" type="checkbox"> 减少镜头运动</label><p>开启后直接从南门开始步行。</p>
 <button data-c="controls" type="button">操控与环境设置 <span>↗</span></button>
@@ -61,7 +62,7 @@ export function createOpening({THREE,scene,camera,renderer,data,enterPose,onFini
  }
  function stateUI(s){
   state=s;pane.dataset.state=s;const menu=s==='menu';
-  $('.mx-brand').hidden=!menu;$('.mx-ruler').hidden=!menu;copy.hidden=!menu;
+  $('.mx-brand').hidden=!menu;$('.mx-ruler').hidden=!menu;$('.mx-icp44').hidden=!menu;copy.hidden=!menu;
   opt.setAttribute('aria-expanded','false');card.hidden=true;flight.hidden=s!=='flight';
   if(!menu&&info.open)info.close();
  }

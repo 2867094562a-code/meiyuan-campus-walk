@@ -85,7 +85,7 @@ try{
 }catch{}
 const clockBtn=$('holdCycle43');
 function saveClock43(){
- if(env.time==='auto')env.hour=sky.getState().hour;
+ if(started&&env.time==='auto')env.hour=sky.getState().hour;
  try{localStorage.setItem('mzu.environment.v22',JSON.stringify(env))}catch{}
 }
 function clockUI43(){
@@ -95,18 +95,28 @@ function clockUI43(){
  const m=Math.floor(env.hour*60);
  $('cycleLabel43').textContent=clockBtn.disabled?'选择自动昼夜即可恢复循环':env.paused?'已停在 '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):'白天 10 分钟 · 夜晚 10 分钟'
 }
-sky.setTime(env.time,true);sky.setWeather(env.weather);
-if(env.time==='auto')sky.setCyclePaused(env.paused,env.hour);
+// The title-screen sky follows the campus wall clock (China Standard Time, UTC+8).
+// Game preferences and elapsed time stay separate from the preview.
+let menuMinute44=-1;
+function campusMenuClock44(now=Date.now()){
+ const minute=Math.floor(now/60000);
+ if(minute===menuMinute44)return false;
+ menuMinute44=minute;
+ const h=((now+28800000)%86400000+86400000)%86400000/3600000;
+ sky.setTime(h,true);return true
+}
+function gameClock44(){sky.setTime(env.time,true);if(env.time==='auto')sky.setCyclePaused(env.paused,env.hour)}
+sky.setWeather(env.weather);campusMenuClock44();
 $('skyTime').value=env.time;$('skyWeather').value=env.weather;clockUI43();
 $('skyTime').onchange=e=>{
- env.time=e.target.value;env.paused=false;sky.setTime(env.time);
- if(env.time==='auto')sky.setCyclePaused(false);
+ env.time=e.target.value;env.paused=false;
+ if(started){sky.setTime(env.time);if(env.time==='auto')sky.setCyclePaused(false)}
  saveClock43();clockUI43()
 };
 $('skyWeather').onchange=e=>{env.weather=e.target.value;sky.setWeather(env.weather);saveClock43()};
 clockBtn.onclick=()=>{
  if(env.time!=='auto')return;
- env.paused=!env.paused;sky.setCyclePaused(env.paused);
+ env.paused=!env.paused;if(started)sky.setCyclePaused(env.paused);
  saveClock43();clockUI43();refreshMenu=true
 };
 window.addEventListener('pagehide',saveClock43);
@@ -127,7 +137,7 @@ function landing38(){
  const z=mark.z+depth;
  if(!basePhysics.blocked([mark.x,z],0,1.72)){st.x=mark.x;st.z=z}
 }
-opening=createOpening({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,enterPose:()=>{landing38();return {x:st.x,y:st.y+st.eyeHeight,z:st.z,yaw,pitch}},ready:false,onGuide:openMap,onLink:openRoom,isTouch:()=>ctrl.mobile(),onSettings:()=>ctrl.open(),night:()=>sky.getState().night,onFinish:p=>{yaw=p.yaw;pitch=p.pitch;document.body.classList.remove('atlasOpening');started=true;mapping=false;ui(true);$('enter').textContent='继续步行　↗';r.view(st,yaw,pitch)}});
+opening=createOpening({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,enterPose:()=>{landing38();return {x:st.x,y:st.y+st.eyeHeight,z:st.z,yaw,pitch}},ready:false,onGuide:openMap,onLink:openRoom,isTouch:()=>ctrl.mobile(),onSettings:()=>ctrl.open(),night:()=>sky.getState().night,onFinish:p=>{yaw=p.yaw;pitch=p.pitch;document.body.classList.remove('atlasOpening');started=true;gameClock44();mapping=false;ui(true);$('enter').textContent='继续步行　↗';r.view(st,yaw,pitch)}});
 $('intro').hidden=true;$('status').textContent='V44 · 外壳与室内回归';
 document.addEventListener('mousemove',e=>{if(!photo?.active&&!chatTyping37&&playing&&!ctrl.mobile()&&(document.pointerLockElement||e.buttons===1))ctrl.mouseLook(e.movementX,e.movementY)});
 const canvas=$('mc'),ctx=canvas.getContext('2d');let rings=[...S.layout.map(h=>h.ring),...S.land.flatMap(f=>f.parts.map(q=>q.o))],all=rings.flat(),xb=Math.min(...all.map(x=>x[0])),xt=Math.max(...all.map(x=>x[0])),zb=Math.min(...all.map(x=>x[1])),zt=Math.max(...all.map(x=>x[1]));const sc=Math.min((canvas.width-36)/(xt-xb),(canvas.height-36)/(zt-zb)),mp=p=>[18+(p[0]-xb)*sc,18+(p[1]-zb)*sc],line=q=>{q.forEach((v,k)=>{const [x,y]=mp(v);k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath()};
@@ -145,8 +155,8 @@ photo=createPhoto32({r,S,st,phy,ctrl,v9,indoors,canOpen:()=>started&&!chatTyping
 function sceneBudget(ms){if(playing&&!photo.active)budget.sample(ms)}
 function frame(t){
  if(opening.stage==='menu'){
-  old=t;
-  if(refreshMenu){refreshMenu=false;opening.update(0);sky.update(0,elapsed,st);updateLights(sky.getState(),elapsed);r.render()}
+  old=t;const menuTick=campusMenuClock44();
+  if(refreshMenu||menuTick){refreshMenu=false;opening.update(0);sky.update(0,elapsed,st);updateLights(sky.getState(),elapsed);r.render()}
   requestAnimationFrame(frame);return
  }
  if(old)sceneBudget(t-old);const shotDt=old?(t-old)/1000:0;const realDt=old?Math.min(.2,Math.max(0,(t-old)/1000)):0;let dt=Math.min(.05,realDt);old=t;elapsed+=realDt;if(opening.ownsCamera){opening.update(shotDt);}
@@ -164,7 +174,7 @@ addEventListener('resize',()=>{refreshMenu=true});
 for(const key of ['skyTime','skyWeather','quality32','range32'])$(key).addEventListener('change',()=>{refreshMenu=true});
 await Promise.all([eduReady,landscapeReady]);if(finishError)throw Error(finishError);S.grade22.placeStatic();await Promise.all([solarFilm(r.THREE,r.scene,S),sky.prepareMirror()]);
 progress(7,'正在绘制首帧');await allowPaint();
-opening.update(0);guide.setVisible(false);sky.update(.016,0,st);
+opening.update(0);guide.setVisible(false);campusMenuClock44();sky.update(.016,0,st);
 indoors.renderIndoor(r.cam,false);v9.draw(r.cam,false);updateLights(sky.getState(),0);r.render();
 progress(8,'准备就绪');await allowPaint();$('enter').disabled=false;
 opening.setReady(true);if(window.campusIntro37)window.campusIntro37.finish();else $('mx-loading')?.remove();
