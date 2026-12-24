@@ -1,3 +1,5 @@
+import {gymLimit44} from './gym-return44.mjs';
+import {edgeProfile44}from './perimeter44.mjs';
 import {promenade40} from './promenade40.mjs';
 import {edgeFloor39} from './verge39.mjs';
 import {blocks38} from './front-pairs38.mjs';
@@ -50,8 +52,8 @@ export function createPhysics(S){applyFacadeLevels(S);const shore=shorelinePhysi
    return ps24.nets.some(([a,b,A,B])=>u>Math.min(a,A)-R-.048&&u<Math.max(a,A)+R+.048&&v>Math.min(b,B)-R-.048&&v<Math.max(b,B)+R+.048)||ps24.pools.some(([a,b,w,h])=>Math.abs(u-a)<w*.5+.27+R&&Math.abs(v-b)<h*.5+.27+R)
  }
  const publicFront40=promenade40(S);
- const pairedBody38=blocks38(S),covered36=trackZone36(S),court36=S.gates?.some(h=>h.id==="GATE-SECOND")?facadeBodies36(S):null,frontBody=profileCollision25(S),decks=step27(S);
- function blocked(p,y,H=1.72){if(publicFront40?.blocked(p,y,H,R))return true;const indoor36=covered36?.blocked(p,y,H,R);if(indoor36!=null)return indoor36;if(pairedBody38(p,y,H,R)||court36?.test(p,y,H,R)||frontBody(p,y,H,R)||decks.blocks(p,y,H,R)||decks.surface(p)>y+.242||poolEdge24(p))return true;if(shore.blocks(p,y,H)||steps(p)>y+.242)return true;for(const f of S.propBlocks||[]){if(y<f.y+f.H-.01&&y+H>f.y+.015&&(f.radius?Math.hypot(p[0]-f.x,p[1]-f.z)<f.radius+R:Math.abs(p[0]-f.x)<f.w/2+R&&Math.abs(p[1]-f.z)<f.d/2+R))return true;}if(water.some(w=>inParts(p,w.parts))&&!S.winter31?.ice(p))return true;
+ const gymJamb44=gymLimit44(S),wallMap44=edgeProfile44(S),pairedBody38=blocks38(S),covered36=trackZone36(S),court36=S.gates?.some(h=>h.id==="GATE-SECOND")?facadeBodies36(S):null,frontBody=profileCollision25(S),decks=step27(S);
+ function blocked(p,y,H=1.72){if(gymJamb44(p,y,H,R)||wallMap44?.blocks(p,y,H,R))return true;if(publicFront40?.blocked(p,y,H,R))return true;const indoor36=covered36?.blocked(p,y,H,R);if(indoor36!=null)return indoor36;if(pairedBody38(p,y,H,R)||court36?.test(p,y,H,R)||frontBody(p,y,H,R)||decks.blocks(p,y,H,R)||decks.surface(p)>y+.242||poolEdge24(p))return true;if(shore.blocks(p,y,H)||steps(p)>y+.242)return true;for(const f of S.propBlocks||[]){if(y<f.y+f.H-.01&&y+H>f.y+.015&&(f.radius?Math.hypot(p[0]-f.x,p[1]-f.z)<f.radius+R:Math.abs(p[0]-f.x)<f.w/2+R&&Math.abs(p[1]-f.z)<f.d/2+R))return true;}if(water.some(w=>inParts(p,w.parts))&&!S.winter31?.ice(p))return true;
 for(const h of houses){if(!near(p,h,1))continue;
 if(perimeterBlocked(h,p,y,H)||hitsFlightGuard(h,p,y,H,R))return true;
 if(inside(p,h.ring)){

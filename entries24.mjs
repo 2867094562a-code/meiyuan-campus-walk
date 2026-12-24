@@ -1,3 +1,4 @@
+import {gymReturn44} from './gym-return44.mjs';
 // General game room entrance kits. Art dimensions are estimated. Simulation only.
 import {entry27} from './porches27.mjs';
 import {wallDepthFor} from './v8/groups/exterior-liner.mjs';
@@ -22,6 +23,10 @@ export function publicPortals({T,S,scene,base,send=()=>{}}){
   group.position.set(p[0],up,p[1]);group.rotation.y=yaw;group.name='游戏门扇 / '+h.id;
   root.add(group);group.updateMatrixWorld(true);
   const matrix=new T.Matrix4().makeRotationY(yaw).setPosition(p[0],Y,p[1]);
+  if(h.id==='W01'){
+   const walls=gymReturn44(T);
+   walls.position.set(p[0],Y,p[1]);walls.rotation.y=yaw;root.add(walls)
+  }
   const desc=[],dynamic=[];
   function part(x,y,z,a,b,c,color,leaf=null,gl=false){
    o.position.set(x,y,z);o.scale.set(a,b,c);o.updateMatrix();

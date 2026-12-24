@@ -128,7 +128,7 @@ function landing38(){
  if(!basePhysics.blocked([mark.x,z],0,1.72)){st.x=mark.x;st.z=z}
 }
 opening=createOpening({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,enterPose:()=>{landing38();return {x:st.x,y:st.y+st.eyeHeight,z:st.z,yaw,pitch}},ready:false,onGuide:openMap,onLink:openRoom,isTouch:()=>ctrl.mobile(),onSettings:()=>ctrl.open(),night:()=>sky.getState().night,onFinish:p=>{yaw=p.yaw;pitch=p.pitch;document.body.classList.remove('atlasOpening');started=true;mapping=false;ui(true);$('enter').textContent='继续步行　↗';r.view(st,yaw,pitch)}});
-$('intro').hidden=true;$('status').textContent='V43 · 名墙与昼夜';
+$('intro').hidden=true;$('status').textContent='V44 · 外壳与室内回归';
 document.addEventListener('mousemove',e=>{if(!photo?.active&&!chatTyping37&&playing&&!ctrl.mobile()&&(document.pointerLockElement||e.buttons===1))ctrl.mouseLook(e.movementX,e.movementY)});
 const canvas=$('mc'),ctx=canvas.getContext('2d');let rings=[...S.layout.map(h=>h.ring),...S.land.flatMap(f=>f.parts.map(q=>q.o))],all=rings.flat(),xb=Math.min(...all.map(x=>x[0])),xt=Math.max(...all.map(x=>x[0])),zb=Math.min(...all.map(x=>x[1])),zt=Math.max(...all.map(x=>x[1]));const sc=Math.min((canvas.width-36)/(xt-xb),(canvas.height-36)/(zt-zb)),mp=p=>[18+(p[0]-xb)*sc,18+(p[1]-zb)*sc],line=q=>{q.forEach((v,k)=>{const [x,y]=mp(v);k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath()};
 function map(){ctx.clearRect(0,0,canvas.width,canvas.height);for(const g of S.land){ctx.fillStyle=({lake:'#7cafbb',track:'#c38f79',courts:'#a5b7a5',entrepreneur_zone:'#d58642',vehicle_road:'#8d9a94',pedestrian_plaza:'#d9c79e'})[g.kind]||'#bdc9b6';for(const p of g.parts){ctx.beginPath();line(p.o);p.h.forEach(line);ctx.fill('evenodd')}}

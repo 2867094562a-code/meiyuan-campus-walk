@@ -50,7 +50,7 @@ export function buildFunctionalFloor(T,o={}){
   box(cx,-.010,0,w-.03,.025,D-.23,mat);
   // Inlaid flooring joints are thin, correctly scaled; no arbitrary obstacles in the central axis.
   for(let k=-D/2+.95;k<front-.17;k+=.94)box(cx,.004,k,w-.045,.003,.006,'#aeb5a7');
-  let layout=omit?[]:dressZone({T,K,g,kind,w,D,cx,toX,seed:t,accent:a,compact,H,openSides:open,pfx,hit,circle,addSeat:s=>seats.push(s),title,feature:room.feature||'',side,rawCount:raw.length});
+  let layout=omit?[]:dressZone({asset44:id,T,K,g,kind,w,D,cx,toX,seed:t,accent:a,compact,H,openSides:open,pfx,hit,circle,addSeat:s=>seats.push(s),title,feature:room.feature||'',side,rawCount:raw.length});
   const x=raw.length===2?toX(Math.min(.82,w*.25)):0;portals.push({title,kind,point:[x,pZ],id:pfx+'portal'});details.push({title,kind,feature:room.feature||'',objects:layout});
   // Deliberately limited draw cost; ceiling lighting is emissive, not a point-light per room.
   const lx=cx,lD=Math.min(2.35,D*.32),ll=Math.min(w*.44,2.13);

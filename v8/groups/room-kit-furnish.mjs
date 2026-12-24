@@ -65,7 +65,7 @@ for(const s of [-1,1])for(const t of [-1,1])rod([s*.17,.414,t*.16],[s*.203,.018,
  function pedestal(xx,zz,ww,dd,hh){rb(xx,hh/2,zz,ww,hh,dd,.055,'#d6d7c6');box(xx,hh-.04,zz,ww+.024,.08,dd+.024,wood);h('pedestal',xx,zz,ww+.024,dd+.024,0,hh)}
  function compactFurniture(tbl,seatOpts={}){table('main-table',x,z,deskW,.68,.765,tbl);chair('visitor-seat',x,z+.84,0,seatOpts.stool?'stool':'chair');if(w>6.1){let dx=.87;chair('second-chair',x+dx,z+.80,0,seatOpts.stool?'stool':'chair')}}
   if(openSides){
- const ww=Math.min(w*.67,2.26),zz=back+Math.min(1.05,D*.22);bench('open-gallery-seat',x,zz,ww,.49);
+ const ww=Math.min(w*.67,2.26),zz=back+Math.min(1.05,D*.22);bench('open-gallery-seat',ctx.asset44==='W02'&&x>0 ? x-.24 : x,zz,ww,.49);
  if(kind==='display'||kind==='fitness'){const xx=x+Math.min(w*.26,1.29),pz=zz+.50;const r=.15;cone(xx,.23,pz,r*.71,r,.45,accent,'metal',10);cone(xx,.52,pz,.09,.041,.13,cream,'matte',8);c('open-marker',xx,pz,r,0,.59)}
  note('敞开式游戏停留区：双向开放、仅立柱和轻遮蔽，配置普通长凳');return items;
  }

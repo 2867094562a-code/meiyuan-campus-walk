@@ -51,6 +51,27 @@ export function fitLevel(h,cell,level){
   if(!mask2.some(g=>inComponent(main.mid,g)&&envelope(g,main)&&envelope(g,throat)))return null;
   return {F,W,D,main,throat,part,outside:F.toWorld(0,D/2+1.52)};
  }
+ // A rear wall near the approach should never be the first thing a player walks into.
+ // Rotate only the self-contained ground-floor game room. Preserve its dimensions, stairs,
+ // facade coordinate system, every floor above, door sweep, lift clearance and local-space AO.
+ if(level===0 && h.door && /^(?:D0[1-4]|D1[458]|N0[1349]|N1[012]|A0[45]|G0[37]|W05)$/.test(h.id)){
+   const W=cell.width,D=cell.depth,[X,Z]=h.door.p,[nx,nz]=h.door.n,N=Math.hypot(nx,nz),u=nx/N,v=nz/N;
+    const ctrl=localController(h,cell),a=Math.atan2(-u,-v);
+    for(const off of [0,.32,-.32,.66,-.66,1.05,-1.05,1.55,-1.55,2,-2,2.5,-2.5,3,-3]){
+     for(const gap of [3.15,2.64,3.62,2.39,4.18,4.8,5.32,5.81]){
+      const x=X+u*(D/2+gap)+v*off,z=Z+v*(D/2+gap)-u*off,L=valid(x,z,a,W,D);
+      if(!L||(stair&&(overlaps(L.main,stair)||overlaps(L.throat,stair))))continue;
+      if(ctrl.safe&&overlaps(L.main,rect(frame(...ctrl.safe.center,0),0,0,3.85,3.85)))continue;
+      if(!inComponent(gate,L.part)||!reachable(h,level,ctrl.base,L,gate,cell))continue;
+      const F=L.F,entry=F.toWorld(0,D/2),tail=F.toWorld(0,-D*.22),toLocal=F.toLocal;
+      const placement={...p,ok:true,scale:1,yaw:a,center:[x,z],footprint:L.main.corners,entry,entryLocal:[0,D/2],bounds:[-W/2,-D/2,W/2,D/2],toWorld:F.toWorld,toLocal,
+       containsWorld(x,z,m=0){const [U,V]=toLocal(x,z);return Math.abs(U)<=W/2+.19+m&&Math.abs(V)<=D/2+.19+m},
+       containsApproach(x,z,m=.48){return segdist([x,z],entry,L.outside)<m+.5},
+       qa:{roomPathWorld:[L.outside,entry,tail],endpointWorld:tail,entryFacing44:true,gap,off}};
+      return {...cell,width:W,depth:D,placement,level,Y,adjustedMask:true};
+     }
+    }
+ }
  const old=valid(...orig,p.yaw,cell.width,cell.depth);
  if(old&&(!land||inComponent(land,old.part)))return {...cell,level,Y};
  const ctrl=localController(h,cell),base=ctrl.base,landings=[level===0?gate:null,level>0&&ctrl.safe?.exit,level>0&&land].filter(xy);

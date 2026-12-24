@@ -105,6 +105,27 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   doors.step(st,dt,others);entrances.step(st,dt,others,ns);
   if(isOnline&&id)ns.observeDoorRoom(doors,id);
  }
+ // A04: a skewed entrance opens onto a lateral aisle. Slide past the
+ // free end of an open leaf using the regular motor and its full collision radius.
+ const elbow=S.layout.find(h=>h.id==='A04')?.door;
+ function alongLeaf(s,cmd,dt){
+  if(!elbow||!cmd||s.air||s.y>.19||s.y<-.08||cmd.jump||s.slideLeft>0)return cmd;
+  const X=s.x-elbow.p[0],Z=s.z-elbow.p[1];
+  if(Math.abs(X)>3||Math.abs(Z)>3)return cmd;
+  const [u,v]=elbow.n,k=Math.hypot(u,v),nx=u/k,nz=v/k;
+  const depth=X*nx+Z*nz,side=X*nz-Z*nx;
+  if(depth<1.37||depth>1.76||side< -1.4||side>-.55)return cmd;
+  const x=cmd.x||0,z=cmd.z||0,m=Math.hypot(x,z);
+  if(m<.15||x*nz-z*nx>-.92*m)return cmd;
+  const leaf=entrances.entries.find(e=>e.id==='A04')?.system;
+  const lead=Math.min(.32,.115+Math.max(0,dt)*(cmd.run?5.8:3.15));
+  if(!leaf?.blocked([s.x+x*lead/m,s.z+z*lead/m],s.y,s.bodyHeight))return cmd;
+  for(const slope of [.64,.32,0]){
+   const dx=(nx-slope*nz)/Math.hypot(1,slope),dz=(nz+slope*nx)/Math.hypot(1,slope);
+   if(!phy.blocked([s.x+dx*lead,s.z+dz*lead],s.y,s.bodyHeight))return {...cmd,x:m*dx,z:m*dz};
+  }
+  return cmd;
+ }
  function step(s,cmd,dt,motor){
   if(closed)return s;if(yawTween){const w=yawTween,delta=Math.atan2(Math.sin(getYaw()-w.applied),Math.cos(getYaw()-w.applied));if(Math.abs(delta)>.044||!rest.ownsMovement())yawTween=null;else{w.t=Math.min(1,w.t+Math.max(0,dt)/.52);const ease=w.t*w.t*(3-2*w.t);w.applied=w.from+(w.to-w.from)*ease;setYaw(w.applied);if(w.t>=1)yawTween=null}}
   clock+=Math.min(.2,Math.max(0,dt||0));syncRoom();updateNetwork(dt);
@@ -116,7 +137,7 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   s.v9SideStep=false;const hasInput=!!(cmd?.x||cmd?.z||cmd?.jump||cmd?.crouch);const raised=settleIdleFloor(s,phy,{input:hasInput,activeRest:false});
   if(!raised&&!hasInput&&!s.air&&!s.crouched&&!(s.slideLeft>0)&&!(Math.abs(s.vy||0)>.001)){const p=[s.x,s.z],support=phy.support(p,s.y),drop=s.y-support;
    if(Number.isFinite(support)&&drop>.0001&&drop<=.0455&&!phy.blocked(p,support,s.bodyHeight??1.72))s.y=support;}
-  const result=motor(phy,s,cmd,dt);if(s.v9SideStep&&!s.air&&(cmd?.x||cmd?.z))s.action='侧身入排';
+  const result=motor(phy,s,alongLeaf(s,cmd,dt),dt);if(s.v9SideStep&&!s.air&&(cmd?.x||cmd?.z))s.action='侧身入排';
   if(rec?.isDormExhibit){const outcome=indoors.dormTour.advance(s,{locked:false});if(outcome?.ok){externalDirty=true;syncRoom()}}return result;
  }
  function draw(cam,playing){

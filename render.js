@@ -1,3 +1,5 @@
+import {clearance44}from './fitted44.mjs';
+import {installEdge44}from './perimeter44.mjs';
 import {buildFront40} from './public40.mjs';
 import {verge39} from './verge39.mjs';
 import {addCoveredTrack36} from './cover36.mjs';
@@ -54,11 +56,12 @@ const P=(v,y,sign)=>[v[0]+nx*sign,y,v[1]+nz*sign];quad(P(a,lo,1),P(b,lo,1),P(b,h
 function furniture(h){for(const f of h.furn){let {x,z,w,d,H,y,type}=f;const clr=type==='shelf'?0x83938a:0xbc9a77;bar([x-w/2,z],[x+w/2,z],y+H-.1,y+H,d,clr);for(const a of [-1,1])bar([x+a*(w*.37)-.055,z],[x+a*(w*.37)+.055,z],y,y+H-.1,d*.7,0x6b7d76);if(type==='shelf'){bar([x-w/2,z],[x+w/2,z],y+.53,y+.59,d,clr);bar([x-w/2,z],[x+w/2,z],y+1.04,y+1.1,d,clr)}}}
 placeSurface(T,scene,S);addTerrainSteps(T,scene,S);
 const grade=campusDatum(T,scene,S);
+const updateEdge44=installEdge44(T,S,scene);
 addPavilions(T,scene,S.pavilions||[],S);verge39(T,scene,S);addStreet(T,scene,S);buildFront40(T,scene,S);fieldFurniture(T,scene,S);addCoveredTrack36(T,scene,S);outdoor24(T,scene,S);addStone22(T,scene,S);addCourt22(T,scene,S);addShoreline(T,scene,S);addOutdoorLights(T,scene,S);
 
 for(const h of S.layout){const id=h.id[0],base=id==='D'?0xdacebd:id==='W'?0xbecbc8:id==='L'?0xe5d5b9:0xd5dad1,accent=id==='D'?0x9f8d7b:id==='W'?0x819793:0x97a59d;
 const exterior=createRegistered(T,h.v8ExteriorSource||h);if(exterior){applyFacadeGlass(T,exterior,h.id);applyDaylightReflection(T,ren,exterior);applyAO(T,scene,exterior,h.id);scene.add(exterior);trackShell(T,exterior,h.id);
- const ctl={h,resource:null,get stats(){return this.resource?.stats||null},make(){return this.resource??=addInteriorWallDepth(T,scene,h,sourceForWindowLiner(exterior,h.id))},clear(){if(this.resource)this.resource.closed36=true;this.resource?.dispose();this.resource=null}};
+ const ctl={h,exterior44:exterior,resource:null,get stats(){return this.resource?.stats||null},make(){return this.resource??=addInteriorWallDepth(T,scene,h,sourceForWindowLiner(exterior,h.id))},clear(){if(this.resource)this.resource.closed36=true;this.resource?.dispose();this.resource=null}};
  wallLiners.set(h.id,ctl);}const slabStart=pos.length,raw=[{o:h.ring,h:[]}];structuralSlab(h.levelSlabs?.[0]||raw,.012,0xdddbce,.105);if(!exterior)structuralSlab(raw,h.height,0xc4c7b9,.176);const interiorStart=pos.length;for(let k=slabStart+1;k<interiorStart;k+=3)pos[k]+=S.grade22.pads[h.id]||0;
 for(let level=1;level<h.levels;level++)structuralSlab(h.levelSlabs[level],h.levelYs[level],0xd9d8c8,.16);
 if(!exterior)for(const [a,b,lo,hi] of h.walls){if(lo>0){bar(a,b,lo,hi,.18,base);continue}
@@ -80,6 +83,7 @@ const gateStart=pos.length;addGates(S,{T,scene,bar,plates,quad,tri});for(let i=g
 const samples=scene.children.filter(o=>o.userData?.publicExterior).map(o=>[o,new T.Box3().setFromObject(o).expandByScalar(1.5).translate(new T.Vector3(0,S.grade22.pads[o.userData.v7Sample]||0,0))]);
 const frustum=new T.Frustum(),clip=new T.Matrix4();
 const chooseDetail=detailLevels(T,samples,cam,ren,scene);
+const fit44=clearance44(T,S,scene);
 const clipDetails=campusVisibility(T,scene,cam,frustum);
 const draw=()=>{
  const localEye=cam.position.y,shift=grade.at(cam.position.x,cam.position.z)*T.MathUtils.smoothstep(85-localEye,0,45);
@@ -94,6 +98,7 @@ const draw=()=>{
  if(prevFog&&b32){const high=T.MathUtils.smoothstep(cam.position.y,75,240);scene.fog.density=Math.max(prevFog*(1-.23*high),(1.69-.33*high)/farPlane)}
  
  if(cam.far!==farPlane){cam.far=farPlane;cam.updateProjectionMatrix();frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))}
+ updateEdge44(cam,frustum,farPlane);
  scene.userData.updateMirror?.(cam,frustum);
  clipDetails();S.detail40?.(cam);S.grade22.cull?.(frustum);
  const hidden=[];
@@ -101,7 +106,7 @@ const draw=()=>{
  for(const [o,b] of samples)if(o.visible){
   if(!frustum.intersectsBox(b)||(b32&&b.distanceToPoint(cam.position)>farPlane)){if(b32)b32.culled++;o.visible=false;hidden.push(o)}else{updateShell(T,o,b.distanceToPoint(cam.position));chooseDetail(o,b)}
  }
- try{grade.before();ren.render(scene,cam)}finally{if(prevFog)scene.fog.density=prevFog;grade.after();for(const o of hidden)o.visible=true}
+ try{const prep=S.shown44||S.approach44;fit44.before(prep,wallLiners.get(prep?.id),!!S.shown44);grade.before();ren.render(scene,cam)}finally{fit44.after();if(prevFog)scene.fog.density=prevFog;grade.after();for(const o of hidden)o.visible=true}
  }finally{cam.position.y=localEye;cam.updateMatrixWorld(true)}
 };
 const resize=()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);if(S.grade22.cull)draw()};addEventListener('resize',resize);

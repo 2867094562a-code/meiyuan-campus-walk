@@ -47,6 +47,9 @@ export function planPublicPlacement(h, profile={}){
     rows.push({gap,turn,shift,cost:gap+Math.abs(turn)*.065+Math.abs(shift)*1.25})}
   // Fit the broad field across the rotated crown inside the existing footprint.
   if(h.id==='W01')rows.push({gap:36,turn:-28,shift:-3.6,cost:.30});
+  // Align the game reading room with the outer doorway. Test the tighter
+  // offset against the unmodified artwork, shell, stair and landing limits.
+  if(h.id==='L01')rows.push({gap:2.1,turn:0,shift:.78,cost:.31});
   rows.sort((a,b)=>a.cost-b.cost);
   // Human-scale first; no room ever grows to fill an oversized game shell.
   for(const scale of [1,.97,.94])for(const {gap,turn,shift} of rows){
