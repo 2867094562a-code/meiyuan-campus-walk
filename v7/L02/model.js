@@ -1,10 +1,13 @@
 // Evidence: 学术礼堂 001,003 and DJI 0270. Curved west lobby, brick fly tower,
 // second glazed drum. The unmeasured lobby spans are fitted to the saved playable opening.
+import {hallDoors45} from '../../hallDoors45.mjs';
 import {sections26}from '../../sections26.mjs';
 import {lobby27}from '../../porches27.mjs';
+import {buildHallSteps45} from '../../hallSteps45.mjs';
 export function build(T,h){
  const b=sections26(T,h),{root,slab,beam,prism}=b;
- const a=lobby27(h,b),{ticks,outer,P,L,soff,bar,continuous,row}=a;
+ root.userData.centralShell45=true;
+ const a=hallDoors45(h,b,lobby27),{ticks,outer,P,L,soff,bar,continuous,row}=a;
  const metal=0xb9bcb7,white=0xe4e2d9,rail=0x47565c,blue=0x4c6670,brown=0x9e4c35;
  const lip=19.53;
  const lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
@@ -80,5 +83,5 @@ export function build(T,h){
   beam('roofFillet','metal',lerp(r0,r1,.21),lerp(r0,r1,.75),22.715,.111,.26,0x9f9b94);
  }
  root.userData.visualLandmarks={entrance:'public curved approach',basis:'DJI0270, auditorium 001/003',uncertain:'Opening position follows existing game footprint'};
- return b.finish();
+ const body=b.finish();buildHallSteps45(T,h,a,body);return body;
 }

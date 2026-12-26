@@ -1,3 +1,5 @@
+import {gymStage45} from './gymStage45.mjs';
+import {gymTier45} from './gymTier45.mjs';
 // Anonymous game interiors. Layouts and scales are illustrative, fitted inside the frozen footprints.
 // Visual mesh and walk/collision data use the SAME dimensional construction.
 const silver='#9ba9ad',black='#343944',warm='#fff7e6',cobalt='#1d528a';
@@ -9,10 +11,18 @@ function tools(K,api){
   if(y-base>.001)B(x,(y+base)/2,z,w,y-base,d,col);
   api?.sup(id,x,z,w,d,y,base);
  }
- function rail(id,x,z,y,X,Z,Y,h=.97,wood=false){
-  const length=Math.hypot(X-x,Z-z),count=Math.ceil(length/1.22);
-  for(let i=0;i<=count;i++){
-   const t=i/count,px=x+(X-x)*t,pz=z+(Z-z)*t,py=y+(Y-y)*t;
+ function rail(id,x,z,y,X,Z,Y,h=.97,wood=false,postPitch=0){
+  const length=Math.hypot(X-x,Z-z),count=Math.ceil(length/(X===x&&postPitch>0?postPitch:1.22));
+  // Long horizontal galleries use a symmetric grid straddling court centre.
+  // The end bays close against their corner posts. Collision remains continuous.
+  const posts=[0];
+  if(postPitch>0&&X>x){
+   for(let u=(Math.floor(x/postPitch-.5)+1.5)*postPitch;u<X;u+=postPitch)
+    posts.push((u-x)/(X-x));
+  }else for(let i=1;i<count;i++)posts.push(i/count);
+  posts.push(1);
+  for(const t of posts){
+   const px=x+(X-x)*t,pz=z+(Z-z)*t,py=y+(Y-y)*t;
    R([px,py-.045,pz],[px,py+h,pz],.023)
   }
   for(let v of [.31,.63,1])R([x,y+v*h,z],[X,Y+v*h,Z],v===1?.035:.015,v===1&&wood?'#805038':silver);
@@ -35,12 +45,16 @@ function seat28(K,api,id,x,y,z,dir,hall,seq){
  const yaw=dir<0?0:PI, w=hall?.71:.686, depth=hall?.537:.455, lift=hall?.461:.444;
  if(api){
   const c=api.box(id,x,z,w,depth,y,y+(hall?1.08:.846));
-  const exits=[0,-.24,.24].map(shift=>[x+shift,z+dir*(hall?.681:.643)]);
-  api.seat(id,x,z,y+lift,yaw,y,c,exits,hall?'立言软席':'体育馆看台座')
+  const exits=[0,-0.125,0.125].map(shift=>[x+shift,z+dir*(hall?.681:.643)]);
+  api.seat(id,x,z,y+lift,yaw,y,c,exits,hall?'立言软席':id.startsWith('gym-tier-')?'体育馆高区座':'体育馆看台座')
  }
  if(!K)return;
- const blue=['#498bc6','#4282be','#407db9','#4d8ecb','#4482bf'][seq%5],
- color=hall?blue:((seq*37+Math.floor(seq/7)*41+Math.floor(seq/17)*19)%11<5?(seq%3?'#d75334':'#de6834'):seq%2?'#1162a6':'#2476b9');
+ // The upper side banks show red shells among the blues. The low rows
+ // and the far end use more warm orange. Keep the original seat indices.
+ const upper=id.startsWith('gym-tier-'),sample=((Math.imul(seq+301,2654435761)>>>0)^Math.imul(seq*seq+7,7919))>>>0;
+ const blue=['#498bc6','#4282be','#407db9','#4d8ecb','#4482bf'][seq%5];
+ const warm=upper?(seq%3?'#d63e29':'#c92e24'):(seq%3?'#e55e22':'#ea7327');
+ const color=hall?blue:sample%101<(upper?44:71)?warm:seq%2?'#0971b8':'#2185c4';
  K.at(x,y,z,yaw,()=>{
   const {box,q}=K;
   const side=hall?.307:.272,top=hall?1.034:.86,base=hall?.49:.428;
@@ -92,8 +106,30 @@ function seat28(K,api,id,x,y,z,dir,hall,seq){
   }else{
    box(0,.20,.077,.10,.377,.14,'#404859','metal');box(0,.038,.042,.394,.065,.234,'#454d5a','metal');
    box(0,.361,.033,.448,.093,.227,'#353f4b','metal');
-   box(0,.418,-.04,.48,.052,.37,color);
-   pad(.246,.393,top,.124,.043,color,.119);
+   // One moulded shell. The shallow seat pan rolls up into the back,
+   // with a rounded lip and tapered shoulders. All corners stay within
+   // the old seat prism, and the reference sitting height stays at .444.
+   const rows=[[-.222,.427,.187],[-.194,.452,.239],[.049,.444,.249],
+    [.105,.465,.25],[.134,.542,.25],[.158,.777,.248],
+    [.166,.818,.233],[.168,.84,.20],[.17,.846,.163]];
+   let prev;
+   for(const [z,h,w] of rows){
+    const r=h>.461,front=[],back=[];
+    for(const f of [-1,0,1]){
+     const lip=Math.abs(f),x=w*f;
+     front.push([x,h+(r?0:lip*.011),z-(r?lip*.028:0)]);
+     back.push([x,h+(r?0:lip*.011)-.026,z-(r?lip*.028:0)+(r?.034:0)])
+    }
+    for(let k=0;k<2;k++){
+     if(prev){
+      q(prev[0][k],front[k],front[k+1],prev[0][k+1],color);
+      q(prev[1][k+1],back[k+1],back[k],prev[1][k],color)
+     }else q(front[k],front[k+1],back[k+1],back[k],color)
+    }
+    if(prev)for(const i of [0,2])q(prev[0][i],prev[1][i],back[i],front[i],color);
+    prev=[front,back]
+   }
+   for(let i=0;i<2;i++)q(prev[0][i],prev[1][i],prev[1][i+1],prev[0][i+1],color)
   }
  })
 }
@@ -304,18 +340,18 @@ export function gymnasium28(K,api){
     a=b;part++
    }
   }
-  const ln=(x,z,X,Z,width=.052,y=.030)=>stripe([x,z],[X,Z],width,y,line);
+  const ln=(x,z,X,Z,width=.052,y=.0255)=>stripe([x,z],[X,Z],width,y,line);
   for(let s of [-1,1]){
    ln(-14,s*7.5,14,s*7.5);ln(s*14,-7.5,s*14,7.5);
    for(let t of [-1,1]){
-    ln(s*14,t*2.45,s*8.18,t*2.45,.052,.032);
-    ln(s*14,t*6.63,s*11.18,t*6.63,.05,.033);
-    for(let j=0;j<5;j++)ln(s*(9.5+j*.78),t*2.47,s*(9.5+j*.78),t*2.69,.04,.033);
+    ln(s*14,t*2.45,s*8.18,t*2.45,.052,.026);
+    ln(s*14,t*6.63,s*11.18,t*6.63,.05,.026);
+    for(let j=0;j<5;j++)ln(s*(9.5+j*.78),t*2.47,s*(9.5+j*.78),t*2.69,.04,.026);
    }
-   ln(s*8.18,-2.45,s*8.18,2.45,.052,.033);
-   arc(s*8.18,0,1.8,0,2*PI,.044,.034,line,52);
-   const a=s<0?0:PI;arc(s*12.409,0,6.743,a-1.39,a+1.39,.054,.033,line,72);
-   arc(s*12.409,0,1.25,a-PI/2,a+PI/2,.044,.033,line,32);
+   ln(s*8.18,-2.45,s*8.18,2.45,.052,.026);
+   arc(s*8.18,0,1.8,0,2*PI,.044,.0266,line,52);
+   const a=s<0?0:PI;arc(s*12.409,0,6.743,a-1.39,a+1.39,.054,.0263,line,72);
+   arc(s*12.409,0,1.25,a-PI/2,a+PI/2,.044,.0263,line,32);
    // Blue mobile bases, twin linkages, glass, metal rim and knotted net.
    const board=s*12.80,rim=s*12.409;
    box(s*15.38,.32,0,1.88,.57,1.32,rimBlue);
@@ -333,6 +369,12 @@ export function gymnasium28(K,api){
    box(board,3.487,0,.069,1.08,1.77,'#b2cdd2','glass');
    for(let v of [2.96,4.02])box(board-s*.015,v,0,.113,.063,1.84,rimBlue);
    for(let v of [3.13,3.57])box(board-s*.054,v,0,.027,.035,.635,white);
+   // Bracket and dark display case above the backboard in 九月_001, 112.48 s.
+   // No invented score or running clock. Its silhouette stays above the board.
+   box(board+s*.085,4.127,0,.097,.209,.121,silver,'metal');
+   box(board+s*.085,4.452,0,.567,.468,.606,'#223746');
+   box(board-s*.201,4.457,0,.012,.372,.513,'#2e526f');
+   for(const t of [-1,1])box(board+s*.085,4.458,t*.306,.486,.371,.012,'#335f7c');
    ring(rim,3.077,0,.231,.036,.033,'#e36e2f','metal',26);box((rim+board)*.5,3.075,0,.40,.036,.084,'#be5a3a');
    for(let j=0;j<12;j++){
     const v=(r,a,y)=>[rim+r*Math.cos(a),y,r*Math.sin(a)],a=PI*j/6,b=a+PI/12,c=a+PI/6;
@@ -340,7 +382,7 @@ export function gymnasium28(K,api){
     rod(v(.155,b,2.856),v(.123,c,2.67),.008,white,'matte',4)
    }
   }
-  ln(0,-7.5,0,7.5);arc(0,0,1.802,0,2*PI,.052,.033,line,56);
+  ln(0,-7.5,0,7.5);arc(0,0,1.802,0,2*PI,.052,.0263,line,56);
  }
  for(let s of [-1,1])api?.box('basket-board-'+s,12.8*s,0,.139,1.84,2.92,4.07);
  for(let s of [-1,1])api?.box('hoop-'+s,s*15.33,0,2.022,1.46,.024,2.055);
@@ -364,7 +406,7 @@ export function gymnasium28(K,api){
    for(let [i,[lo,hi,n]]of marks.entries()){
     const L=hi-lo,x=(lo+hi)*.5*sign,z=dir*(b+.5*pitch),id=dir+'-'+sign+'-'+j+'-'+i;
     level('stand-'+id,x,z,L,pitch,y,j%2?'#7a878f':'#78848c',.024);
-    B(x,y-.28,dir*(b-.019),L-.018,.509,.037,j===0?'#976542':'#566670');
+    B(x,y-.28,dir*(b-.019),L-.018,.509,.037,j===2?'#428ccc':j<2?'#3f4952':'#566670');
     B(x,y-.039,dir*(b-.044),L-.008,.066,.016,'#bec8cc','metal');
     for(let c=0;c<n;c++)seat28(K,api,'gym-'+id+'-'+c,(lo+(c+.5)*L/n)*sign,y,dir*(b+.937),-dir,false,seq++)
    }
@@ -405,12 +447,14 @@ export function gymnasium28(K,api){
   rail('endcap-out-'+sign,17.182,sign*8.65,.173,20.643,sign*8.65,1.122,.96);
   rail('endback-'+sign,20.643,sign*1.17,1.122,20.643,sign*8.645,1.122,.96)
  }
+ gymTier45(K,api,tools,seat28);
+ gymStage45(K,api,tools);
  if(!K)return;
  // Acoustic panels on the short walls, natural timber pilasters between clerestories.
  for(let s of [-1,1]){
   for(let i=0;i<35;i++){
    const z=(i-17)*.93;
-   if(s===-1&&Math.abs(z)<10.027)continue;
+   if(s===-1&&Math.abs(z)<6.052)continue;
    for(let j=0;j<9;j++){
     B(s*20.835,2.427+.959*j,z,.078,.946,.915,j%2?'#e0dfde':'#e7e6e4');
     B(s*20.781,2.427+.959*j,z,.026,.765,.742,['#d8d8d7','#d0d2d4','#d7d8da'][(i+j)%3]);
@@ -423,16 +467,6 @@ export function gymnasium28(K,api){
    B(x,3.212,s*16.327,.806,6.32,.093,wood[(i*3)%7]);
    B(x,6.437,s*16.327,.806,.115,.14,'#9c7a56')
   }
-  if(s<0)for(let k of [-1,0,1]){
-   const z=k*6.72;
-   for(let n=0;n<10;n++)B(-20.804,1.563,z-2.924+n*.649,.114,3.08,.641,wood[(n+5)%7]);
-   for(let a of [-1,1])B(-20.718,5.078,z+a*3.204,.22,10.012,.255,'#be9565');
-   for(let n=0;n<6;n++){
-    B(-20.874,5.795,z+(n-2.5)*.998,.038,5.047,.967,'#ecf0eb','light');
-    B(-20.682,8.827,z+(n-2.5)*.998,.248,.411,.987,'#c0986e')
-   }
-  }
-  if(s<0){B(-20.62,3.096,0,.465,.163,20.212,'#bb925f');B(-20.509,8.44,0,.287,.31,20.63,'#b38052')}
   for(let i=0;i<85;i++){let x=(i-42)*.481;B(x,9.569,s*16.261,.462,.956,.199,wood[i%7])}
  }
  if(!K.solidPublicShell)return;

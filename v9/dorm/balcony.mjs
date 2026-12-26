@@ -1,11 +1,11 @@
 // Three explicitly unlocated public game art studies. Gender labels name menu options only.
 // No real apartment or building lookup; no service layout or plumbing routes.
 import {meshKit} from '../../v8/kit/geometry.mjs';
-const common='用户说明三类阳台不同；照片未证实男、女、教师与具体结构的一一对应，尺寸与组合是临时游戏美术。';
+const common='宿舍归属按用户说明。单元进深和门向为游戏拟合，房号为游戏编号。';
 export const BALCONY_STUDIES=Object.freeze({
- 'student-a':{key:'dorm.balcony.student-a',title:'男生宿舍阳台类型示意（方案 A）',category:'虚构阳台类型展项',geometryVariant:'半高侧墙、竖杆栏杆、双侧采光、四弯龙头长浅槽',materialVariant:'灰绿防滑细砖 / 不锈色金属',source:'学生宿舍_001.png、_007.jpg：可见亮色门窗及栏杆；学生宿舍_005.jpg：公共洗涤槽类型。仅参考可见造型，槽深压缩以保持游戏净宽。',status:common,role:'student',depth:1.60,doorX:-.12,doorW:1.04,sills:[.87,.87]},
- 'student-b':{key:'dorm.balcony.student-b',title:'女生宿舍阳台类型示意（方案 B）',category:'虚构阳台类型展项',geometryVariant:'非对称高低窗与窄副窗、短翼墙、半实栏板、晾衣横杆',materialVariant:'中灰方砖 / 米灰抹灰 / 深灰金属',source:'学生宿舍_001.png、_007.jpg：学生住宿自然采光空间类型。翼墙、细分窗、晾衣横杆为方案 B 设计。',status:common,role:'student',depth:1.57,doorX:.19,doorW:1.12,sills:[1.11,.66]},
- 'teacher':{key:'dorm.balcony.teacher',title:'教师公寓阳台类型示意',category:'虚构阳台类型展项',geometryVariant:'宽门低窗、深窗侧口、矮实体栏板与金属顶栏、窄置物搁台',materialVariant:'浅灰长砖 / 暖白栏板 / 深色栏帽',source:'未取得能单独确证教师公寓阳台的实拍；该款是独立概念方案，不以普通宿舍照片指认。',status:common,role:'teacher',depth:1.52,doorX:0,doorW:1.22,sills:[.47,.47]}
+ 'student-a':{key:'dorm.balcony.student-a',title:'男生宿舍 · 独立阳台',category:'虚构阳台类型展项',geometryVariant:'单间阳台、四水嘴长槽、独立厕所与淋浴间',materialVariant:'灰绿防滑细砖 / 不锈色金属',source:'学生宿舍_001.png、_007.jpg：可见亮色门窗及栏杆；学生宿舍_005.jpg：公共洗涤槽类型。分间与洗漱区按学生宿舍_006 和湄园景色_001 参照。',status:common,role:'student',depth:1.60,doorX:-.12,doorW:1.04,sills:[.87,.87]},
+ 'student-b':{key:'dorm.balcony.student-b',title:'女生宿舍 · 两室共阳台',category:'虚构阳台类型展项',geometryVariant:'相邻两室共用临栏长槽和晾晒区，左右各有独立淋浴和厕间',materialVariant:'中灰方砖 / 米灰抹灰 / 深灰金属',source:'学生社区_004、_012 提供共用栏段与门窗参照。两室连通、两端分间由用户确认。',status:common,role:'student',depth:1.57,doorX:.19,doorW:1.12,sills:[1.11,.66]},
+ 'teacher':{key:'dorm.balcony.teacher',title:'教师公寓 · 阳台样板',category:'虚构阳台类型展项',geometryVariant:'宽门低窗、深窗侧口、矮实体栏板与金属顶栏、窄置物搁台',materialVariant:'浅灰长砖 / 暖白栏板 / 深色栏帽',source:'未取得能单独确证教师公寓阳台的实拍；该款是独立概念方案，不以普通宿舍照片指认。',status:common,role:'teacher',depth:1.52,doorX:0,doorW:1.22,sills:[.47,.47]}
 });
 export function buildBalconyDeck(T,type,{width:W=6,back:bk=0,depth:D=1.50,height:H=3.10,wall:th=.18,washAccess=false}={}){
  const profile=BALCONY_STUDIES[type];if(!profile)throw RangeError('unknown unlocated balcony exhibit '+type);

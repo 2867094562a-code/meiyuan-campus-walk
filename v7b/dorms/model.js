@@ -1,14 +1,20 @@
+import {buildKaiSouth45} from '../../kaiSouth45.mjs';
 // V7 RC2: 21 external architectural envelopes. No room layouts, navigation changes or added colliders.
 import {profiles} from './profiles.js';
+import {east45} from '../../east45.mjs';
+import {dormFace45} from '../../dormFace45.mjs';
+import {endLandings45,endBay45} from '../../endLandings45.mjs';
 export function build(T,h){
+ if(h.id==='D21')return buildKaiSouth45(T,h);
  const cfg=profiles[h.id];if(!cfg)throw new Error('Unknown dormitory exterior: '+h.id);
- const group=new T.Group();group.position.set(h.c[0],0,h.c[1]);group.name='V7_DORM_'+h.id;group.userData={id:h.id,type:cfg.family,reference:cfg.family==='court'?'roof-only estimate':'group exterior reference',colliders:false};
+ const group=new T.Group();group.position.set(h.c[0],0,h.c[1]);group.name='V7_DORM_'+h.id;group.userData={id:h.id,type:cfg.family,reference:cfg.family==='court'?'航拍湄园_020 · DJI_0124 · 轮廓与层数待复核':'group exterior reference',colliders:false};
  const P=h.ring.map(([x,z])=>[x-h.c[0],z-h.c[1]]),count=P.length;
  let area=0;for(let i=0;i<count;i++){const a=P[i],b=P[(i+1)%count];area+=a[0]*b[1]-b[0]*a[1]}const sign=area>0?1:-1;
  const E=P.map((a,i)=>{const b=P[(i+1)%count],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);return{a,b,L,i,x:dx/L,z:dz/L,nx:-sign*dz/L,nz:sign*dx/L}});
  const type=cfg.family,court=type==='court',nFloor=cfg.layers,step=court?3.35:3.24,H=nFloor*step;
  function offset(t){return E.map((next,i)=>{const prev=E[(i+count-1)%count];let x=next.a[0]+prev.nx*t,z=next.a[1]+prev.nz*t,u=next.a[0]+next.nx*t,v=next.a[1]+next.nz*t;let d=prev.x*next.z-prev.z*next.x;let k=Math.abs(d)<1e-7?0:((u-x)*next.z-(v-z)*next.x)/d;return[x+k*prev.x,z+k*prev.z]})}
  const pall={white:0xe9e6df,bright:0xf6f3eb,trim:0xd2d6d1,stone:0xc2c2b8,terra:0xb25a40,brick:0xab5036,endBrick:0xad5035,stucco:0xbb886d,shadow:0x434b49,frame:0x475356,rail:0x616e70,steel:0xafb8b3,glass:0x668995,glass2:0x86a0a1,darkGlass:0x496974,tile:0xb87b64,lightRoof:0xd7d3c3,roofMark:0xc5cbc3,vent:0x8e9e9a,mesh:0x7d4230};
+ if(court)Object.assign(pall,{white:0xeadbc5,stucco:0xe6d6c0,lightRoof:0xf2eddf,trim:0xe4d5c2});
  const colors=Object.fromEntries(Object.entries(pall).map(([k,c])=>[k,new T.Color(c)])),buckets={wall:{pos:[],col:[]},glass:{pos:[],col:[]},metal:{pos:[],col:[]}};
  const matOf=c=>(['glass','glass2','darkGlass'].includes(c)?'glass':['steel','frame','rail','vent','roofMark'].includes(c)?'metal':'wall');
  // If a trim at a slanted corner meets the polygon boundary, trim to that boundary. In particular
@@ -42,10 +48,10 @@ export function build(T,h){
      for(let [l,r]of gap(e,a,b,k)){if(r-l<.31)continue;face(e,'frame',l,r,d-.035,y+.82,y+2.65);face(e,'glass2',l+.08,r-.08,d-.055,y+.92,y+2.56);face(e,'trim',Math.max(l,m-.042),Math.min(r,m+.042),d-.07,y+.92,y+2.56);
       if(inside&&k>0){bar(e,'white',l-.16,r+.16,.34,d+.04,y+.07,y+.25);face(e,'steel',l-.12,r+.12,.35,y+.31,y+.72);face(e,'rail',l-.13,r+.13,.33,y+.82,y+.88)}}}
    }if(short){rail(e,'trim',.25,.61,.25,.73,.02,H,0);rail(e,'trim',L-.61,L-.25,.25,.73,.02,H,0)}continue}
-  if(!long){const orange=(type==='ribbon'&&e.i===3)||(type==='edge'&&e.i===1),screen=!orange&&(type==='pair'||type==='loop'&&e.i===1);
-   for(let k=0;k<nFloor;k++){let y=k*step;wall(e,orange?'endBrick':'white',.28,L-.28,.68,y+.015,y+step,k);if(!k)wall(e,'stone',.28,L-.28,.65,.02,.62,k);
+  if(!long){const bay=e.i===1&&endBay45(h.id),orange=(type==='ribbon'&&e.i===3)||(type==='edge'&&e.i===1),screen=!orange&&(type==='pair'||type==='loop'&&e.i===1);
+   for(let k=0;k<nFloor;k++){let y=k*step;wall(e,orange?'endBrick':'white',.28,L-(bay?bay.b:.28),.68,y+.015,y+step,k);if(!k)wall(e,'stone',.28,L-.28,.65,.02,.62,k);
     if(orange){let l=L*.21,r=L*.81;for(let [a,b]of gap(e,l,r,k)){bar(e,'white',a,b,.30,.65,y+.83,y+2.56);face(e,'glass',a+.13,b-.13,.28,y+.99,y+2.42);for(let q=1;q<=3;q++){const x=l+(r-l)*q/4;face(e,'frame',Math.max(a,x-.035),Math.min(b,x+.035),.27,y+1,y+2.42)}}}
-    else if(screen){let a=L*.37,b=L*.73;rail(e,'terra',a-.15,b+.15,.37,.67,y+.02,y+step,k);wall(e,'mesh',a,b,.33,y+.22,y+step-.18,k);for(let j=0;j<7;j++){let x=a+(b-a)*(j+.5)/7;wall(e,'terra',x-.044,x+.044,.317,y+.22,y+step-.18,k)}for(let j=1;j<=4;j++)wall(e,'terra',a,b,.323,y+.2+j*.52,y+.26+j*.52,k)}
+    else if(screen){let a=bay ? .91 : L*.37,b=bay?2.06:L*.73;rail(e,bay?'trim':'terra',a-.15,b+.15,.37,.67,y+.02,y+step,k);wall(e,bay?'white':'mesh',a,b,.33,y+.22,y+step-.18,k);for(let j=0;j<7;j++){let x=a+(b-a)*(j+.5)/7;wall(e,'terra',x-.044,x+.044,.317,y+.22,y+step-.18,k)}for(let j=1;j<=4;j++)wall(e,'terra',a,b,.323,y+.2+j*.52,y+.26+j*.52,k)}
     else if(k){let a=L*.26,b=L*.55;bar(e,'trim',a-.12,b+.12,.46,.67,y+.97,y+2.42);face(e,'darkGlass',a,b,.45,y+1.09,y+2.31);face(e,'frame',(a+b)*.5-.035,(a+b)*.5+.035,.44,y+1.09,y+2.31)}
    }for(let [a,b]of [[.24,.78],[L-.78,L-.24]])rail(e,'bright',a,b,.23,.69,0,H,0);continue}
   const n=cfg.bays,sets=cfg.sets,margin=.85,w=(L-2*margin)/n,framed=type!=='ribbon'&&(main||type!=='edge'),recess=(main||type==='ribbon')?1.43:1.08;
@@ -66,5 +72,8 @@ export function build(T,h){
  }
  if(fd){const a=Math.max(.32,dmid-dr-.17),b=Math.min(fd.L-.32,dmid+dr+.17);if(b-a>.50){bar(fd,'trim',a,b,.19,1.35,2.91,3.11);bar(fd,'white',a,b,.13,.69,3.11,3.24)}}
  for(let [name,M]of Object.entries(buckets)){if(!M.pos.length)continue;let geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(M.pos,3));geom.setAttribute('color',new T.Float32BufferAttribute(M.col,3));geom.computeVertexNormals();geom.computeBoundingSphere();const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:name==='glass'?.34:name==='metal'?.50:.91,metalness:name==='glass'?.12:name==='metal'?.23:0});const mesh=new T.Mesh(geom,mat);mesh.name=h.id+'_'+name;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)}
+ if(court)east45(T,h,group,E,H,nFloor,step,offset);
+ if(!court)dormFace45(T,h,group,E,H,nFloor,step,cfg);
+ endLandings45(T,h.id,group,E[1],nFloor,step);
  return group;
 }

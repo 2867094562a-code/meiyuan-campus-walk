@@ -20,7 +20,9 @@ export function planFloorCell(h,profile={}){if(!h?.ring?.length||!finite(h.door?
  const ys=gameHeights(h);if(!ys)return noCell(h,'invalid-game-level-heights');const pitches=floorPitch(h,ys),start=PUBLIC.has(h.id)?1:0,pitch=Math.min(...(pitches.slice(start).length?pitches.slice(start):pitches)),artHeight=Math.min(3.25,pitch-.21);if(artHeight<2.18)return noCell(h,'insufficient-game-headroom');const geo=h.stair?{...h,levels:ys.length,stair:{...h.stair,rise:pitch}}:{...h,levels:ys.length};
  const sparse=['X03','W04'].includes(h.id), group=h.id[0], area=Math.abs(h.ring.reduce((s,p,i)=>{const q=h.ring[(i+1)%h.ring.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2),levels=profile.levels||[],two=levels.some(l=>l.rooms?.length>1);
  const short=area<280||['X04','X05'].includes(h.id),narrow=['N','D'].includes(group)&&!['D19','D20','D21','N13'].includes(h.id),compact=sparse||short;
- const dims=compact?[[7.2,5.2],[6.2,4.8],[5.6,4.4],[4.6,4],[4.2,3.6]]:
+ // W02 is a walk-through bay with the original bench clearances.
+ // A generic multi-room footprint would bridge across the two supports.
+ const dims=h.id==='W02'?[[10,6]]:compact?[[7.2,5.2],[6.2,4.8],[5.6,4.4],[4.6,4],[4.2,3.6]]:
    narrow?[[10,6],[9,5.5],[8,5],[7.2,4.8],[6,4.5],[4.6,4]]:
    two?[[12,8],[12,6],[10,6],[8,5],[7.2,4.8],[6,4.5],[4.6,4]]:[[10,6],[8,5],[7.2,4.8],[6,4.5],[4.6,4]];
  for(const [w,d] of dims){const bounds=[-w*.5-.16,-d*.5-.16,w*.5+.16,d*.5+.16],p=planPublicPlacement(geo,{kind:'library',bounds,actualTop:artHeight,entranceX:0,openFrontZ:d/2,endZ:-d*.24});

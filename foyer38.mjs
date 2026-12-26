@@ -112,11 +112,14 @@ export function createFoyer38(T,S,scene,cells,lifts) {
   r.features.supports.push({id:'foyer-floor',shape:'box',x:mx,z:mz,w:x1-x0,d:z1-z0,yaw:delta,baseY:-y0,y:.016-y0});
   r.features.foyer38=true
  }
- function update(cam){
+ function update(cam,aerial=false){
   const dist=Math.hypot(cam.position.x-x,cam.position.z-z),was=group.visible;
+  state.near=!aerial&&dist<128&&cam.position.y>=-.25&&cam.position.y<h.levelYs[1];
+  if(!state.near){group.visible=false;return}
   if(dist<128&&!state.ready&&!state.queued){
     state.queued=true;
-    if(typeof requestIdleCallback==='function')requestIdleCallback(merge,{timeout:112});else setTimeout(merge,1)
+    const build=()=>{state.queued=false;if(state.near)merge()};
+    if(typeof requestIdleCallback==='function')requestIdleCallback(build,{timeout:112});else setTimeout(build,1)
   }
   if(dist<22&&!state.ready)merge();
   group.visible=state.ready&&dist<(was?99:88)&&cam.position.y<43;

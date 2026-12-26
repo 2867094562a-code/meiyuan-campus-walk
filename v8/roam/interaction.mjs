@@ -115,7 +115,10 @@ export function createPublicInteraction(T,rooms){
       blocked:(p,y,H=STAND)=>solid(p[0],p[1],y,H)||riser(p[0],p[1],y,H)||base.blocked(p,y,H),
       support:(p,y)=>any(p[0],p[1],R)?surf(p[0],p[1],y,base):base.support(p,y),
       move(st,dx,dz){
-        const dist=Math.hypot(dx,dz);if(!dist||!any(st.x,st.z,dist+R))return base.move(st,dx,dz);
+        // A stationary frame still needs the room's support and collision rules.
+        // Falling back to the structural slab would sink a standing player
+        // through the finish exposed by the same room's support() call.
+        const dist=Math.hypot(dx,dz);if(!any(st.x,st.z,dist+R))return base.move(st,dx,dz);
         const count=Math.max(1,Math.ceil(dist/.095)), ax=dx/count,az=dz/count;
         const attempt=(x,z)=>{
           const val=surf(x,z,st.y,base);

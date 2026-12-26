@@ -1,5 +1,8 @@
+import {kaiTop45} from '../../kaiSouth45.mjs';
 // Virtual public-campus floor geometry. Facade masks affect the game only, not the locked exterior.
 import {Vector2,ShapeUtils} from '../../vendor/three.module.js';
+import {residence45} from '../../residence45.mjs';
+import {libraryCourt45} from '../../library45.mjs';
 import {levelPlan} from './facade-levels.mjs';
 const E=1e-7, same=(p,q)=>Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])<E;
 const isPoint=p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
@@ -90,91 +93,57 @@ export function floorContains(h,i,p){return contains(h.levelSlabs?.[i]||((i===0)
 export function maskContains(h,i,p){return contains(h.levelMasks?.[i]||[{o:h.ring,h:[]}],p);}
 export function floorIndexAt(h,y){const ys=h?.levelYs??[];if(!ys.length)return Math.max(0,Math.min((h?.levels||1)-1,Math.floor((y+.08)/(h?.stair?.rise||3.6))));
  let i=ys.length-1;while(i>0&&y+.08<ys[i])i--;return i;}
-export function roofAt(h,p){const ys=h.levelYs;if(!ys)return h.height;
+export function indoorHeight45(h,p,y){
+ if(!h||h.v9OutdoorOpenSky||!Number.isFinite(y)||y<-.5||y>=h.height)return false;
+ const roof=roofAt(h,p);
+ if(Number.isFinite(roof))return y<roof;
+ // A recessed entrance can lie just outside all fitted floor masks.
+ return y<Math.min(4.3,h.levelYs?.[1]??h.height)&&!!h.door&&Math.hypot(p[0]-h.door.p[0],p[1]-h.door.p[1])<h.door.w+2
+}
+export function roofAt(h,p){const ys=h.levelYs;if(!ys)return h.height;if(h.court45&&h.court45.local(p).every(t=>Math.abs(t)<h.court45.half))return 28.62;
  for(let i=ys.length-1;i>=0;i--)if(maskContains(h,i,p))return i+1<ys.length?ys[i+1]:h.height;return NaN;}
-const loc=(s,u,v)=>[s.c[0]+Math.cos(s.a)*u-Math.sin(s.a)*v,s.c[1]+Math.sin(s.a)*u+Math.cos(s.a)*v];
-function flight(h,i,ys){const s=h.stair,dy=ys[i+1]-ys[i],steps=Math.max(s.steps,Math.ceil(dy/.22)),start=ys[i],end=ys[i+1];
- const L=s.run/2,entry=loc(s,-L-.20,0),exit=loc(s,L+.27,0);
- let maskFit=true;for(const f of [0,.2,.5,.8,1])for(const v of [-s.width*.47,0,s.width*.47]){
-   const p=loc(s,-L+2*L*f,v);if(!maskContains(h,i,p)||!maskContains(h,i+1,p))maskFit=false;}
- return {...s,steps,rise:dy,start,end,entry,exit,maskFit,lowerLanding:floorContains(h,i,entry),upperLanding:floorContains(h,i+1,exit)};
-}
-// Move only an unusable virtual stair. This is an additive game hole: the old slab void
-// remains subtracted. Both landings, the full width and turn space must fit every storey.
-function chooseStair(h,old,relocate){
- const native=h.v8ExteriorSource,ys=h.levelYs,L=old.run/2,half=old.width/2;
- const coords=(s,u,v)=>loc(s,u,v);
- function fits(s,search){
-   const verts=[];for(const u of [-L-.58,-L-.22,-L,-L*.56,0,L*.56,L,L+.29,L+.61])
-     for(const v of [-(half+.20),0,half+.20])verts.push(coords(s,u,v));
-   for(let i=0;i<ys.length;i++){
-     if(verts.some(p=>!maskContains(h,i,p)))return false;
-     // Keep landing joints and side walkarounds on slab, including legacy-hole edges.
-     const sides=search?[-half-.29,half+.29]:[0];
-     for(const u of [-L-.30,L+.30])for(const v of sides)
-       if(!floorContains(h,i,coords(s,u,v)))return false;
-     if(search)for(const u of [-L,0,L])for(const v of [-half-.43,half+.43])
-       if(!floorContains(h,i,coords(s,u,v)))return false;
-   }
-   return true;
- }
- if(fits(old,false))return old;
- if(!relocate)return null;
- function seeded(s){
-   // Do not place a new stair across an existing public virtual doorway.
-   const relx=native.door.p[0]-s.c[0],relz=native.door.p[1]-s.c[1],co=Math.cos(s.a),si=Math.sin(s.a);
-   const u=relx*co+relz*si,v=-relx*si+relz*co;if(Math.abs(u)<L+2&&Math.abs(v)<half+1.6)return false;
-   if(!fits(s,true))return false;
-   // Avoid cutting through an already open old shaft: strict geometry, not sample points.
-   const rect=[coords(s,-L-.075,-half-.10),coords(s,L+.075,-half-.10),coords(s,L+.075,half+.10),coords(s,-L-.075,half+.10)];
-   const areaExpect=Math.abs(area(rect));for(let i=1;i<ys.length;i++)if(netArea(intersectFloorParts(h.levelSlabs[i],[{o:rect,h:[]}]))<areaExpect-.002)return false;
-   s.cut=rect;return true;
- }
- const diag=Math.hypot(h.bb[2]-h.bb[0],h.bb[3]-h.bb[1]);
- for(let rad=0;rad<diag;rad+=.80){
-   const count=rad?Math.max(8,Math.ceil(rad*2*Math.PI/.90)):1;
-   for(const ang of [0,Math.PI/2,-Math.PI/2,Math.PI/4,-Math.PI/4]){
-    for(let j=0;j<count;j++){const turn=old.a+j*Math.PI*2/count,s={...old,a:old.a+ang,c:[old.c[0]+rad*Math.cos(turn),old.c[1]+rad*Math.sin(turn)]};
-      if(seeded(s))return s;
-    }
-   }
- }
- return null;
-}
+import {fitReturns45} from '../../switchback45.mjs';
 export function applyFacadeLevels(S){
  if(S.v8FloorAudit)return S.v8FloorAudit;
  const audit={buildings:0,levels:0,flights:0,partialMasks:0,changed:[],relocated:[],liftOnly:[],holdouts:[],stairsToCheck:[],rows:[]};
  for(const h of S.layout){
+   const dorm=residence45[h.id];if(dorm)h.n=dorm.title+'（影像对号）';
+   if(h.id==='X01')h.n='礼园古宅（位置候选）';
    const ref=h.v8ExteriorSource||Object.freeze({...h});h.v8ExteriorSource=ref;
    const plan=levelPlan(ref),source=plan?.levels;if(!Array.isArray(source)||!source.length)throw Error('No facade floor levels: '+h.id);
    let ys=source.map(v=>Number.isFinite(v)?v:v?.y);
    if(ys.some((y,i)=>!Number.isFinite(y)||i>0&&y<=ys[i-1]+.45)||Math.abs(ys[0])>.02)throw Error('Invalid facade heights: '+h.id);
    let notes=[];if(!ref.stair&&ys.length>1){notes.push('无既有游戏楼梯：新增楼层暂保留为外观，不创建悬空楼板');ys=[0];}
    if(['L02','W01'].includes(h.id)&&ys.length>1){notes.push('通高公共空间保留单层');ys=[0];}
-   const outer=[{o:ref.ring,h:[]}],shellArea=netArea(outer),oldCut=parts(ref.slab?.length?ref.slab:outer);
+   const outer=[{o:ref.ring,h:[]}],shellArea=netArea(outer);
    const slabs=[],masks=[];let partial=0;
    for(let i=0;i<ys.length;i++){
      const raw=(typeof plan.partsFor==='function'?plan.partsFor(i):null)??(typeof plan.footprintFor==='function'?plan.footprintFor(i):null);
      const requested=parts(raw);if(!requested.length)throw Error('Missing facade footprint: '+h.id+'/F'+(i+1));
-     const mask=intersectFloorParts(outer,requested), net=netArea(mask);
+     const boundary=h.id==='D21'&&i===3?[{o:kaiTop45(h.ring),h:[]}]:outer;
+     const mask=intersectFloorParts(boundary,requested), net=netArea(mask);
      if(net<.5)throw Error('Empty facade footprint: '+h.id+'/F'+(i+1));
      if(net<shellArea-Math.max(.25,shellArea*.001))partial++;
-     masks.push(index(mask));slabs.push(index(i===0?mask:intersectFloorParts(oldCut,requested)));
+     masks.push(index(mask));slabs.push(index(mask));
    }
    h.levelYs=ys;h.levelMasks=masks;h.levelSlabs=slabs;h.levels=ys.length;
    const proposed=plan.roofMin??plan.roofY??plan.roofHeight??plan.height??plan.roof?.y;
    h.height=Number.isFinite(proposed)&&proposed>ys[ys.length-1]+.35?proposed:
      Math.max(ref.height,ys[ys.length-1]+(ys.length>1?ys.at(-1)-ys.at(-2):ref.height));
-   h.stair=ys.length>1&&ref.stair?{...ref.stair}:null;
-   if(h.stair){
-     const selected=chooseStair(h,h.stair,true);
-     if(selected?.cut){
-       const previous=h.stair;h.stair=selected;const envelope=[{o:ref.ring,h:[selected.cut]}];
-       for(let i=1;i<ys.length;i++)slabs[i]=index(intersectFloorParts(slabs[i],envelope));
-       audit.relocated.push({id:h.id,flights:ys.length-1,offset:+Math.hypot(selected.c[0]-previous.c[0],selected.c[1]-previous.c[1]).toFixed(2),oldVoidRetained:true});
-     }else if(!selected){audit.liftOnly.push({id:h.id,flights:ys.length-1,reason:'无共同容纳安全梯段的楼板'});notes.push('不可用旧梯已撤，待逐层游戏升降验证');h.stair=null;}
+   if(h.id==='L01'){
+     const court=h.court45=libraryCourt45(h);
+     for(let j=1;j<ys.length;j++){
+       const envelope=[{o:h.ring,h:[court.hole]}];
+       slabs[j]=index(intersectFloorParts(slabs[j],envelope));
+       masks[j]=index(intersectFloorParts(masks[j],envelope))
+     }
    }
-   h.flights=h.stair?ys.slice(1).map((_,i)=>flight(h,i,ys)):[];
+   h.stair=ys.length>1&&ref.stair?{...ref.stair}:null;
+   h.flights=h.stair?fitReturns45(h,floorContains,maskContains):[];
+   if(h.flights.length){
+     const offset=Math.hypot(h.stair.c[0]-ref.stair.c[0],h.stair.c[1]-ref.stair.c[1]);
+     if(offset>.005)audit.relocated.push({id:h.id,flights:h.flights.length,offset:+offset.toFixed(2),oldVoidRetained:false});
+   }
    for(const [i,f] of h.flights.entries())if(!f.maskFit||!f.lowerLanding||!f.upperLanding)audit.stairsToCheck.push({id:h.id,floor:i+1,maskFit:f.maskFit,lower:f.lowerLanding,upper:f.upperLanding});
    if(h.levels!==ref.levels||ys.some((y,i)=>Math.abs(y-i*(ref.stair?.rise||3.6))>.015))audit.changed.push(h.id);
    if(notes.length)audit.holdouts.push({id:h.id,notes});audit.buildings++;audit.levels+=ys.length;audit.flights+=h.flights.length;audit.partialMasks+=partial;

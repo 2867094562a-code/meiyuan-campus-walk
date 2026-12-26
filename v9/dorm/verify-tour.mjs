@@ -2,13 +2,23 @@ import fs from'node:fs';import path from'node:path';import{pathToFileURL as U}fr
 applyFacadeLevels(S);for(const h of S.layout)h.furn=[];const scene=new T.Scene(),st={x:0,z:0,y:0,yaw:.4,air:false,bodyHeight:1.72,eyeHeight:1.64},base=createPhysics(S),types={L01:'library',L02:'hall',W01:'gym',C01:'canteen',N13:'canteen'},rooms=[];for(const h of S.layout){let kind=types[h.id];if(!kind)continue;let g=finishForRoam(T,null,kind,h.id),placement=fitPublicRoom(T,h,g);rooms.push({h,id:h.id,kind,group:g,placement,features:publicFeatures(kind,h.id)})}
 const pub={rooms,phy:base,it:{isSeated:()=>false,inspect:()=>({})},renderIndoor(){}},camp=createAllIndoors({T,S,scene,base,st,pub,managed:true,canInteract:()=>true,setYaw(y){st.yaw=y}}),tour=camp.dormTour,report={registered:tour.stats().logicalUsePoints,sourceFloors:tour.stats().logicalSourceFloors,appeared:0,entered:0,walked:0,balcony:0,returned:0,nonDormSame:0,nonDormTotal:0,sourceRolesPreserved:0,uniqueKeys:0,uniqueWorlds:0,assets:[],fail:[]},keys=new Set(),worlds=new Set();
 function move(ph,xx,zz){ph.move(st,xx-st.x,zz-st.z);return Math.hypot(st.x-xx,st.z-zz)<.018}
-for(const h of S.layout)for(const spec of floorSpecs(h,PROFILES[h.id])){if(!spec.rooms.some(r=>r.kind==='dorm'))continue;const rec=camp.load(h.id,spec.index);if(!rec){report.fail.push('source missing');continue}
+for(const h of S.layout)for(const spec of floorSpecs(h,PROFILES[h.id])){if(!spec.rooms.some(r=>r.kind==='dorm')&&!(/^D(19|20|21)$/.test(h.id)&&spec.index>0))continue;const rec=camp.load(h.id,spec.index);if(!rec){report.fail.push('source missing');continue}
+for(const e of spec.rooms){
+ if(!rec.portals.some(t=>t.title===e.title))(report.missing??=[]).push([h.id,spec.index,e.title,rec.portals.map(t=>t.title)])
+}
 const non=spec.rooms.filter(x=>x.kind!=='dorm');report.nonDormTotal+=non.length;report.nonDormSame+=non.filter(x=>rec.portals.some(t=>t.title===x.title)).length;report.sourceRolesPreserved+=spec.rooms.filter(x=>rec.portals.some(t=>t.title===x.title)).length;
 for(const po of rec.exhibitPortals||[]){report.appeared++;keys.add(po.id);const home=rec.placement.toWorld(...po.point);Object.assign(st,{x:home[0],y:rec.group.position.y,z:home[1],yaw:.42,air:false,bodyHeight:1.72,slideLeft:0});
  if(tour.nearest(st,rec)?.id!==po.id){report.fail.push('hotspot mismatch');continue}const ev=tour.enter(st,rec,po.id,{yaw:.42});if(!ev.ok){report.fail.push('enter '+ev.reason);continue}report.entered++;
  const s=ev.record;worlds.add(s.placement.center.join(','));const take=(x,z)=>move(camp.phy,...s.placement.toWorld(x,z));
- if(camp.forPlayer(st)!==s||camp.forPoint([st.x,st.z],st.y)!==s||s.features.beds.length!==6||s.features.seats.length!==6)report.fail.push('record contract');
- const san=s.features.sanitary,newDoors=s.features.doors.filter(d=>['san-shower-door','san-wc-door'].includes(d.id));if(san?.dry&&san?.wet&&san?.wc&&newDoors.length===2&&s.features.beds.length===6&&s.features.seats.length===6)report.integratedSanitary=(report.integratedSanitary||0)+1;else report.fail.push('sanitary-registration');
+ const student=/^D(0[1-9]|1[0-4])$/.test(h.id),teacher=/^D(19|20|21)$/.test(h.id),paired=/^N(0[1-9]|1[0-2])$|^D1[5-8]$/.test(h.id);
+ const n=teacher?1:paired?12:6,ftr=s.features;
+ if(camp.forPlayer(st)!==s||camp.forPoint([st.x,st.z],st.y)!==s||ftr.beds.length!==n||ftr.seats.length!==n||
+   teacher&&ftr.balcony.type!=='teacher'||paired&&ftr.balcony.type!=='student-b'||student&&ftr.balcony.type!=='student-a')report.fail.push('record contract '+h.id);
+ const wings=ftr.wings||[],newDoors=ftr.doors.filter(d=>/san-(shower|wc)-door$/.test(d.id));
+ if(teacher){if(wings.length||newDoors.length)report.fail.push('staff allocation');report.teacherUnits=(report.teacherUnits||0)+1}
+ else if(wings.length===(paired?2:1)&&wings.every(v=>v.dry&&v.wet&&v.wc)&&newDoors.length===wings.length*2&&ftr.balcony.fixture.taps===4)report.integratedSanitary=(report.integratedSanitary||0)+1;
+ else report.fail.push('sanitary-registration '+h.id);
+ (report.byBuilding??={})[h.id]={beds:n,role:ftr.balcony.type,panels:newDoors.length};
  const f=s.features.entrance.z,a=s.features.balcony.point,b=s.features.doors[1].center[1]; if(take(0,f-.55)){report.walked++;tour.advance(st)}else report.fail.push('suite-entry-clip');
  if(take(0,b+.42)&&take(a[0],b+.42)&&take(...a)&&take(a[0],b+.42)&&take(0,b+.42))report.balcony++;else report.fail.push('balcony');
  const gate=take(0,f+.93),o=tour.advance(st);if(!o?.ok&&tour.getActive())tour.leave(st);

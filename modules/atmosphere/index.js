@@ -15,14 +15,15 @@ export function createAtmosphere({THREE:T,scene,camera,renderer,data:S,quality='
  let now=0,hour=17.44,targetH=17.44,tm='day',weather='clear',wet=0,disposed=false,night=0;
  const color=hex=>new T.Color(hex);
  const c={nt:color(0x172947),nh:color(0x465878),dt:color(0x27619e),dh:color(0xc2daee),dus:color(0xf0a57c),rth:color(0x8697a7),rtt:color(0x697d90),rn:color(0x343f53),rnh:color(0x4c5a67),sun:color(0xfff2dc),lowSun:color(0xffa55b),moon:color(0xbacbf4)};
- const shared={t:{value:0},day:{value:1},rain:{value:0},twilight:{value:0},sun:{value:new T.Vector3()},topCol:{value:new T.Color()},horizonCol:{value:new T.Color()},noiseMap:{value:noiseTex(T)}};const tmpColor=new T.Color(),center=new T.Vector3();
+ const shared={t:{value:0},day:{value:1},rain:{value:0},twilight:{value:0},sun:{value:new T.Vector3()},topCol:{value:new T.Color()},horizonCol:{value:new T.Color()},noiseMap:{value:noiseTex(T)}};scene.userData.atriumSun45=shared;const tmpColor=new T.Color(),center=new T.Vector3();
  initialWater25(scene,shared);
  const skyMat=new T.ShaderMaterial({uniforms:shared,vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false,depthTest:false});
  const skyGeo=new T.SphereGeometry(1,low?24:42,low?12:21),sky=new T.Mesh(skyGeo,skyMat);sky.name='Campus atmosphere / sky';sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);
  const hemi=new T.HemisphereLight(0xcddbea,0xb0a28d,1.3),key=new T.DirectionalLight(0xffecd2,1.6),fill=new T.AmbientLight(0xffffff,.15);hemi.name='Campus sky fill';key.name='Campus sun or moon';fill.name='Campus bounce';scene.add(hemi,key,key.target,fill);
  const waters=scene.userData.lakeShader25=[], waterParts=[],hardParts=[];const isWater=k=>k==='lake'||k==='pool'||k==='swimming_pool';
  for(const f of S.land||[]){if(['vehicle_road','sidewalk','pedestrian_plaza','track','courts','entrepreneur_zone'].includes(f.kind))hardParts.push(...(f.parts||[]));if(!isWater(f.kind))continue;
- for(const part of partsIndex(f.parts||[])){waterParts.push(part);const g=lakeGeo(T,part),dep=lakeDepth(T,part),b=part.b;
+ const parts=f.id==='F02'&&scene.userData.linkStream53?scene.userData.linkStream53.joinedLake54(f.parts):f.parts;
+ for(const part of partsIndex(parts||[])){waterParts.push(part);const g=lakeGeo(T,part),dep=lakeDepth(T,part),b=part.b;
  const bedMat=new T.MeshLambertMaterial({color:f.kind==='lake'?0x655d42:0x89b5bb,side:T.DoubleSide}),bed=new T.Mesh(g,bedMat);
  bed.name='Campus water / lakebed';bed.position.y=waterY-.35;scene.add(bed);
  const uniforms={...shared,ice31:{value:0},fieldWeights25:{value:new T.Vector4()},shadow25:{value:null},reflOn:{value:0},reflMap:{value:null},reflVP:{value:new T.Matrix4()},shoreBounds:{value:new T.Vector4(b[0],b[1],b[2]-b[0],b[3]-b[1])},depthMap:{value:dep},waterKind:{value:f.kind==='lake'?0:1},fogD:{value:fog.density}};

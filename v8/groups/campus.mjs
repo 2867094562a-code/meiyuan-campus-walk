@@ -3,7 +3,7 @@ import {streamRooms36} from '../../stream36.mjs';
 import {canRegisterGameLift} from './lift-policy.mjs';
 import {createDormExhibits} from '../../v9/dorm/tour.mjs';
 import {profiles as A} from './teaching.mjs';import {profiles as B} from './living.mjs';import {profiles as C} from './ancillary.mjs';import {profiles as D} from './public-upper.mjs';
-import {floorSpecs} from './floors.mjs';import {planFloorCell,planLift} from './layout.mjs';import {fitLevel} from './floorfit.mjs';import {buildFunctionalFloor} from './room-kit.mjs';import {createLiftSystem} from './lift.mjs';import {createPublicInteraction} from '../roam/interaction.mjs';import {createInteriorUI} from '../roam/ui.mjs';import {floorIndexAt} from './floor-engine.mjs';
+import {floorSpecs} from './floors.mjs';import {planFloorCell,planLift} from './layout.mjs';import {fitLevel} from './floorfit.mjs';import {buildFunctionalFloor} from './room-kit.mjs';import {createLiftSystem} from './lift.mjs';import {createPublicInteraction} from '../roam/interaction.mjs';import {createInteriorUI} from '../roam/ui.mjs';import {floorIndexAt,indoorHeight45} from './floor-engine.mjs';
 export const PROFILES={...A,...B,...C,...D};
 export function createAllIndoors({T,S,scene,base,st,renderer=null,canInteract,setYaw,pub,managed=false}){
  const dormTour=createDormExhibits({T,scene,st,setYaw});const cells=new Map(),houses=new Map(S.layout.map(h=>[h.id,h])),cache=new Map();let shown=null,active=null,seatedRecord=null,last='',loading=false;const issues=[],pubBy=new Map(pub.rooms.map(x=>[x.id,x])),lifts=[];
@@ -24,7 +24,12 @@ export function createAllIndoors({T,S,scene,base,st,renderer=null,canInteract,se
   const k=id+'/'+index;if(cache.has(k)){const rec=cache.get(k);if(cache.keys().next().value!==k||cache.size>1){cache.delete(k);cache.set(k,rec)}return rec;}const spec=cell.specs[index],cf=cell.items[index],plan=cf.placement,groupOpts={id,level:index,rooms:spec.rooms,accent:cell.pr.accent,variant:id+'-'+index,width:cf.width,depth:cf.depth,ceilingHeight:cf.ceilingHeight,openSides:cell.pr.openSides===true||id==='W04',preserveOnly:cell.pr.preserveOnly===true,noFurniture:cell.pr.noFurniture===true,provisional:cell.pr.provisional===true||['W04','X03'].includes(id)};
   const kit=buildFunctionalFloor(T,groupOpts),g=kit.group;g.name='V8/functional/'+k;g.position.set(plan.center[0],cf.Y+.035,plan.center[1]);g.rotation.y=plan.yaw;g.updateMatrixWorld(true);g.visible=false;const placement={...plan,root:g,object3D:g};
   const rec={id,index,public:false,kind:spec.rooms?.[0]?.kind||'commons',h:cell.h,name:cell.pr.name+' · '+spec.name,grade:cell.pr.grade,spec,group:g,features:kit.features,placement,portals:kit.portals||[],config:groupOpts};foyer38?.bind(rec);const it=createPublicInteraction(T,[rec]);rec.it=it;rec.physics=it.wrapPhysics(base);evict();cache.set(k,rec);scene.add(g);dormTour.prepare(rec);return rec;}
- function forPoint(p,y){const v=dormTour.at(p,y);if(v)return v;const h=base.locate(p);if(!h||h.v9OutdoorOpenSky===true)return null;const i=floorIndexAt(h,y);return load(h.id,Math.max(0,Math.min(h.levels-1,i)));}
+ function forPoint(p,y){
+  const v=dormTour.at(p,y);if(v)return v;
+  const h=base.locate(p);
+  if(!indoorHeight45(h,p,y))return null;
+  return load(h.id,floorIndexAt(h,y));
+ }
  const getPhy=(p,y)=>forPoint(p,y)?.physics||pub.phy;
  const stream36=streamRooms36(T,S,scene,renderer,cells,cache,load,st);
  function cabStep(s,dx,dz,air){
@@ -44,11 +49,18 @@ export function createAllIndoors({T,S,scene,base,st,renderer=null,canInteract,se
  function trigger(){if(managed)return {ok:false,reason:"managed"};if(!canInteract()||lift.ownsMovement())return {ok:false,reason:'paused-or-riding'};const a=pick();if(!a)return {ok:false};const out=a.it.tryInteract(st,a.physics);if(out.ok){seatedRecord=out.seated?a:null;if(out.seated&&Number.isFinite(out.yaw))setYaw(out.yaw)}return out}
  const ui=managed?{update(){}}:createInteriorUI({onInteract:trigger});
  const step=(st0,cmd,dt,motor)=>{if(!seatedRecord&&lift.step(st0,dt,canInteract(),phy))return st0;const a=seatedRecord;if(a?.it.isSeated())return a.it.step(st0,cmd,dt,motor,a.physics);return motor(phy,st0,cmd,dt)};
- function renderIndoor(cam,playing){S.shown44=null;foyer38?.update(cam);pub.renderIndoor(cam,false);const v=dormTour.getActive();if(v){if(shown&&!shown.public&&shown!==v)shown.group.visible=false;v.group.visible=true;shown=v;active=v;return;}
+ function renderIndoor(cam,playing,aerial=false){
+  S.shown44=null;
+  // Camera coordinates are relative to the local grade until draw(). A drone
+  // can cross a tall facade well below its crown without entering a room.
+  aerial=aerial||(playing&&cam.position.y>Math.max(4.3,st.y+3.5));
+  S.aerial45=aerial;
+  foyer38?.update(cam,aerial);pub.renderIndoor(cam,false,aerial);
+  const v=dormTour.getActive();if(v){if(shown&&!shown.public&&shown!==v)shown.group.visible=false;v.group.visible=true;shown=v;active=v;return;}
   const cp=[cam.position.x,cam.position.z],h=base.locate(cp);let rec=null;
-  if(h&&!h.v9OutdoorOpenSky&&cam.position.y<h.height+2){// Low tripods and seated photo cameras must not drop the visible scene to the floor below.
+  if(!aerial&&indoorHeight45(h,cp,cam.position.y)){// Low tripods and seated photo cameras must not drop the visible scene to the floor below.
    const dy=cam.position.y-st.y,byPlayer=dy>=.08&&dy<2.61&&Math.hypot(st.x-cp[0],st.z-cp[1])<4.65&&base.locate([st.x,st.z])===h;
-   const feet=playing||byPlayer?st.y:cam.position.y-.38,idx=floorIndexAt(h,feet);rec=load(h.id,Math.max(0,Math.min(h.levels-1,idx)));}
+   const feet=byPlayer?st.y:cam.position.y-.38,idx=floorIndexAt(h,feet);rec=load(h.id,Math.max(0,Math.min(h.levels-1,idx)));}
   if(shown&&!shown.public&&shown!==rec)shown.group.visible=false;
   if(rec&&!rec.public)rec.group.visible=true;
   if(h&&pubBy.has(h.id))pubBy.get(h.id).group.visible=!!(rec?.public&&rec.index===0);

@@ -1,17 +1,22 @@
-// Indirect pools use instancing. Two fixed-budget lights follow the nearest active source.
+import {armElevation54} from './outdoor-light.js';
+import {lightPools45} from './light-pools45.mjs';
+// One terrain draw, two fixed-budget lights following the nearest active sources.
 export function campusLights(T,scene,camera,S){
- const poolGeo=new T.PlaneGeometry(1,1);poolGeo.rotateX(-Math.PI/2);
  const c=document.createElement('canvas');c.width=c.height=96;
  const ctx=c.getContext('2d'),g=ctx.createRadialGradient(48,48,1,48,48,48);
  for(const [k,v] of [[0,1],[.34,.64],[.76,.14],[1,0]])g.addColorStop(k,'rgba(255,255,255,'+v+')');
  ctx.fillStyle=g;ctx.fillRect(0,0,96,96);
  const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:0xffd59a,transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
- const points=S.gameLampLayout.map(([x,z,a])=>[x+Math.cos(a)*1.6,6.76,z-Math.sin(a)*1.6,11]);
+ const points=S.gameLampLayout.map(([x,z,a])=>{
+  const u=x+Math.cos(a)*1.6,v=z-Math.sin(a)*1.6;
+  return [u,6.76+armElevation54(S,x,z,u,v),v,11]
+ });
  for(const w of S.plazaWells)points.push([w.x+.93,.5,w.z+.93,4.1]);
- const obj=new T.Object3D(),mesh=new T.InstancedMesh(poolGeo,mat,points.length);mesh.frustumCulled=false;mesh.name='Pools of light';mesh.renderOrder=3;scene.add(mesh);
+ const obj=new T.Object3D(),pools=lightPools45(T,scene,S.grade22,points,mat);
  const lamps=[0,1].map(()=>{const l=new T.PointLight(0xffe7bf,0,11,2);l.castShadow=false;scene.add(l);return l});
  const report=scene.userData.lightStudy={budget:lamps.length,shadowMaps:0};let prior=-1,next=0;
  return function update(state,elapsed){
+  scene.userData.teachingClock45?.(state.hour);
   const n=T.MathUtils.smoothstep(state.night,.025,.82),c=camera.position;
   if(elapsed<next&&Math.abs(prior-n)<.016)return;
   if(prior===0&&n===0){next=elapsed+.2;return}
@@ -26,14 +31,12 @@ export function campusLights(T,scene,camera,S){
      if(d<105)candidates.push({x,y:y-.2,z,d,interior:true})}
    }else m.emissiveIntensity=.04+n*(k==='street'?2.8:2.1);
   });
-  if(n>0)for(const [x,y,z,r] of points){
+  pools.begin();
+  if(n>0)for(const [i,[x,y,z]] of points.entries()){
    const d=(x-c.x)**2+(z-c.z)**2+(y-c.y)**2;if(d>195**2)continue;
-   obj.position.set(x,.038+(S.grade22?.at(x,z)||0),z);// Rain stretches and softens each pool along the viewing direction.
-   const wet=state.rain,az=Math.atan2(c.x-x,c.z-z);
-   obj.rotation.y=az;obj.scale.set(r*(1-.17*wet),1,r*(1+.42*wet));obj.updateMatrix();
-   S.grade22?.alignLightPool?.(obj.matrix.elements,0);mesh.setMatrixAt(count++,obj.matrix);if(d<225)candidates.push({x,y,z,d});
+   pools.include(i,c,state.rain);count++;if(d<225)candidates.push({x,y,z,d});
   }
-  mesh.count=count;mesh.instanceMatrix.needsUpdate=true;mesh.visible=count>0;mat.opacity=n*(.29+.088*state.rain);
+  pools.finish();mat.opacity=n*(.29+.088*state.rain);
   candidates.sort((a,b)=>a.d-b.d);
   lamps.forEach((l,i)=>{
    l.visible=n>.008;
@@ -73,6 +76,7 @@ function campusVisibility(T,scene,cam,frustum){
       if((lamp||landmark)&&sq>Math.min(bd.limit,range*1.54)**2)continue;
     }
     if(m.userData.distanceLimit&&sq>m.userData.distanceLimit**2)continue;
+    if(m.userData.stemBeyond45&&sq<=m.userData.stemBeyond45**2)continue;
     if(cam.position.y<42){
      if(lake){
       if((name.endsWith('clips')||name.endsWith('hubs'))&&sq>68*68)continue;

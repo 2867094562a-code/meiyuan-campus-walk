@@ -1,3 +1,4 @@
+import {upperGymDoors45} from './gym-landing45.mjs';
 import {gymReturn44} from './gym-return44.mjs';
 // General game room entrance kits. Art dimensions are estimated. Simulation only.
 import {entry27} from './porches27.mjs';
@@ -7,6 +8,7 @@ export function publicPortals({T,S,scene,base,send=()=>{}}){
  const entries=[],open=[],geometry=new T.BoxGeometry(),paint=[],panes=[],root=new T.Group(),o=new T.Object3D();
  root.name='公共空间 / 入口样板';scene.add(root);
  const palette={
+  heritage:[0x754533,0x552e23,0x847569,0xac9b7e,.238],
   academic:[0x4e6069,0x354c55,0x799aa9,0xd3d5c9,.328],
   residence:[0x6a7777,0x31444b,0x8a9f97,0xb2b0a3,.437],
   culture:[0x33444f,0x1f333e,0x628699,0xc0c7c4,.282],
@@ -18,8 +20,8 @@ export function publicPortals({T,S,scene,base,send=()=>{}}){
   if(!h.door||!wallDepthFor(h)){open.push(h.id);continue}
   const stage27=entry27(h),up=stage27?.height||0;
   const {p,n,w}=h.door,Y=(S.grade22?.pads?.[h.id]??0)+up,yaw=Math.atan2(n[0],n[1]),group=new T.Group();
-  const kind=/^(C01|N13)$/.test(h.id)?'dining':/^[ND]/.test(h.id)?'residence':h.id[0]==='L'?'culture':h.id[0]==='W'?'sport':'academic';
-  const [al,dark,glass,sill,side]=palette[kind],q=kind==='residence',wd=w/2,axis=wd-side,th=.054,baseZ=.031,leafW=axis-.046;
+  const kind=h.id==='X01'?'heritage':/^(C01|N13)$/.test(h.id)?'dining':/^[ND]/.test(h.id)?'residence':h.id[0]==='L'?'culture':h.id[0]==='W'?'sport':'academic';
+  const [al,dark,glass,sill,standardSide]=palette[kind],side=h.id==='C01'?.280:standardSide,q=kind==='residence',wd=w/2,axis=wd-side,th=.054,baseZ=.031,leafW=axis-.046;
   group.position.set(p[0],up,p[1]);group.rotation.y=yaw;group.name='游戏门扇 / '+h.id;
   root.add(group);group.updateMatrixWorld(true);
   const matrix=new T.Matrix4().makeRotationY(yaw).setPosition(p[0],Y,p[1]);
@@ -87,10 +89,12 @@ export function publicPortals({T,S,scene,base,send=()=>{}}){
    part(i*(wd-side*.5),.063,.027,side-.158,.103,.094,dark);
    part(i*(wd-side*.5),2.289,.027,side-.158,.038,.094,dark);
    const pivot=new T.Group();group.add(pivot);
-   desc.push({id:'panel'+(i<0?'L':'R'),width:leafW,height:2.265,hinge:[i*(axis-.035),.035,baseZ],closedDir:[-i,0],swing:'both',maxAngle:1.475,thickness:th,style:'glazed',leaf:pivot});
+   // Leave clearance for the body beside a fully open residence leaf.
+   // Both swing directions still stop short of the wall and use real thickness.
+   desc.push({id:'panel'+(i<0?'L':'R'),width:leafW,height:2.265,hinge:[i*(axis-.035),.035,baseZ],closedDir:[-i,0],swing:'both',maxAngle:q?1.535:1.475,thickness:th,style:'glazed',leaf:pivot});
    desc.push({id:'side'+(i<0?'L':'R'),width:side+.001,height:2.274,hinge:[i*axis,.026,baseZ],closedDir:[i,0],fixed:true,thickness:.078,style:'glazed',leaf:new T.Group()});
    group.add(desc.at(-1).leaf);
-   const st=.055,foot=q?.223:.105;
+   const st=.055,foot=kind==='heritage'?.77:q?.223:.105;
    for(const x of [st/2,leafW-st/2])part(x,1.1325,0,st,2.265,th,dark,pivot);
    part(leafW/2,foot/2,0,leafW-.11,foot,th,al,pivot);part(leafW/2,2.229,0,leafW-.11,.072,th,dark,pivot);
    // The kick, pull and rails have separate meeting edges. The glazing is cut at the horizontal rail.
@@ -103,7 +107,7 @@ export function publicPortals({T,S,scene,base,send=()=>{}}){
     for(let y of [.131,2.145])part(.044,y,sign*.028,.078,.092,.01,al,pivot);
    }
   }
-  const system=createDoorSystem(T,scene,{onPush:send,onPresence:send});
+  const system=createDoorSystem(T,scene,{onPush:send,onPresence:send,pushAxis:/^(C01|N0[678]|D1[5-9]|D2[01]|L02|A\d{2}|G0[56])$/.test(h.id)?n:null});
   const room='public24-'+h.id,ctl=system.activate({group,id:room,index:0,features:{doors:desc}});
   if(ctl!==2)throw Error('门框载入失败 '+h.id);
   let entry={id:h.id,p,group,kind,system,dynamic,matrix,room:room+'/0',phys:system.wrapPhysics(base),busy:false,leafW};
@@ -153,5 +157,5 @@ export function publicPortals({T,S,scene,base,send=()=>{}}){
   return a
  };
  const blocked=(p,y,h)=>nearby(...p).some(e=>inRange(e,...p,3.4)&&e.system.blocked(p,y,h));
- return {entries,open,step,blocked,phy:{...base,blocked:(p,y,h)=>blocked(p,y,h)||base.blocked(p,y,h),move:(a,x,z)=>move('move',a,x,z),airMove:(a,x,z)=>move('airMove',a,x,z)},dispose(){for(const e of entries)e.system.dispose();for(const m of batches)m.dispose();for(const m of materials)m.dispose();geometry.dispose();root.removeFromParent()}};
+ return upperGymDoors45(T,S,scene,send,{entries,open,step,blocked,phy:{...base,blocked:(p,y,h)=>blocked(p,y,h)||base.blocked(p,y,h),move:(a,x,z)=>move('move',a,x,z),airMove:(a,x,z)=>move('airMove',a,x,z)},dispose(){for(const e of entries)e.system.dispose();for(const m of batches)m.dispose();for(const m of materials)m.dispose();geometry.dispose();root.removeFromParent()}});
 }

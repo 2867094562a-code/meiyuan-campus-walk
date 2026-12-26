@@ -1,0 +1,55 @@
+{
+  "revision": "6609576a666020a7050294c7336288065dd7c32c",
+  "mesh": "V22 / stone terrace and ramp",
+  "positionCount": 113688,
+  "positionFNV1a": 440304400,
+  "positionSHA256": "3fdf0dee68a54245b2404ae35bb52200f7eb5cb26a44b4b37404085caf7263e6",
+  "castersSHA256": "9ae35e878cec56f374e191fd3927e11f43fa639ffa4d494276b3696b7c34cd3d",
+  "aoSHA256": "7779bf8cace4c14a466944d692dfe5af6d82e375a146ad51cbba6dbc878fec4d",
+  "fileSHA256": "cb2317e6910d7059272c96e117e8becf120695cdc1b2795a022f2b93a7ec01ff",
+  "uncompressedBytes": 113688,
+  "gzipBytes": 13453,
+  "byteRange": [
+    0,
+    224
+  ],
+  "definition": "0 open, 255 fully occluded, apply to indirect diffuse only",
+  "radiusM": 6.4,
+  "hemisphereSamples": 192,
+  "minimumGateMeters": 184.7763390294905,
+  "projectedSamples": 128,
+  "projection": "three interior support points with unit-strength vertex regularizer",
+  "inherited": {
+    "revision": "e691ff1391e6aad9f2708f51487423cf3225bdaf",
+    "positionSHA256": "275a90ec9773dd48483a861700493282fb311a93d4e31cfa5958e2084c618d3e",
+    "aoSHA256": "6f8bab5ced0da6384aa973521458a99a4241860e2eb82d81e993981be4dfa22e",
+    "activeTriangles": 5673,
+    "nonzero": 14467
+  },
+  "localBake": {
+    "algorithm": "V22 short-range diffuse visibility, 3 barycentric supports, attenuate only",
+    "castersSHA256": "3a755d22270d5ce62f695903846cd9fd88cce6822b50755fb7442750c772421a",
+    "activeCasterSHA256": "4843abf3007a8e61ebed9aec05c99447a8dc4f10117c9addb2694079f3d42dbe",
+    "unchangedSHA256": "64e545c5bde88685e0845929b00470328a9d616d649d700b5b64174aa1b2362b",
+    "radiusM": 6.4,
+    "hemisphereSamples": 192,
+    "projectedSamples": 128,
+    "nonzero": 10676,
+    "west": 10115,
+    "dock": 561,
+    "exclusionMetres": 69
+  },
+  "reuse54": {
+    "removed": 2772,
+    "nonzeroRemoved": 0,
+    "bb": [
+      283.760009765625,
+      -134.60800170898438,
+      293.0400085449219,
+      -105.4000015258789
+    ],
+    "count": 113688,
+    "nonzero": 25143,
+    "note": "Retain matching original receivers, omitting the estimated terrace over the eastern channel."
+  }
+}

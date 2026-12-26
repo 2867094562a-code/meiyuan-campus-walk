@@ -10,7 +10,7 @@ export function streamRooms36(T,S,scene,renderer,cells,cache,load,st){
   running.add(key);const begin=performance.now();
   schedule(()=>{
    try{
-    if(focus!==id)return;
+    if(focus!==id||S.aerial45||(!S.shown44&&(cam.position.y<-.25||cam.position.y>=4.3)))return;
     const rec=load(id,ix),o=rec?.group;if(!o||preload.has(o))return;
     preload.add(o);primeCount++;
     add({id,ix,stage:'room',ms:+(performance.now()-begin).toFixed(2)});
@@ -31,7 +31,16 @@ export function streamRooms36(T,S,scene,renderer,cells,cache,load,st){
   if(playing)begun=true;if(!begun)return;
   const delta=Math.max(.002,(now-prior)/1000),speed=Math.min(8,Math.hypot(x-lastX,z-lastZ)/delta);
   lastX=x;lastZ=z;prior=now;
-  if(now-tick>110){
+  // Invalidate pending idle work and previously visible cached rooms on the
+  // first airborne frame, including a vertical move within the 110 ms throttle.
+  if(S.aerial45||(!rec&&(cam.position.y<-.25||cam.position.y>=4.3))){
+   focus=null;tick=-1000;
+   if(active?.group)active.group.visible=false;
+   active=null;S.approach44=null;
+   windows44.update(cam,null,null,delta,playing);
+   return
+  }
+  if(now-tick>110||rec&&rec.id!==focus){
    tick=now;let best=Infinity,pick=null;
    for(const {h,exteriorOnly44}of cells.values()){
     if(exteriorOnly44)continue;

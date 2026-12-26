@@ -1,9 +1,15 @@
+import {buildSideCourt45} from '../../sideCourt45.mjs';
+import {buildPoolHouse45} from '../../pool-house45.mjs';
+import {buildHeritage45} from '../../heritage45.mjs';
 import {frameCampus25,southCourt25} from '../../south25.mjs';
 import {corners25,cornerBody25} from '../../facades25.mjs';
 import {isWing25,makeWing25} from '../../wing25.mjs';
 // V7 building studies: exterior-only geometry; existing world, physics and labels stay as supplied.
-const ang={G01:-3,G02:-5,G03:-4,G04:-3,G05:-3,G06:24,G07:0,X01:0,X02:0,X03:0,X04:0,X05:0};
+const ang={G01:-3,G02:-5,G03:-4,G04:-3,G05:-3,G07:0,X01:0,X02:0,X03:0,X04:0,X05:0};
 export function build(T,h){
+ if(h.id==='G06')return buildSideCourt45(T,h);
+ if(h.id==='X02')return buildPoolHouse45(T,h);
+ if(h.id==='X01')return buildHeritage45(T,h);
  if(frameCampus25(h.id))return southCourt25(T,h);
  if(corners25(h.id))return cornerBody25(T,h);
  if(isWing25(h.id))return makeWing25(T,h);
@@ -28,10 +34,7 @@ export function build(T,h){
  const k=h.id;if(k==='G01'){frame([.035,.13,.965,.93],14.95,3.1);mass([.035,.035,.15,.69],0,15.8,4,'brick',2.8);solid([.81,.06,.94,.18],0,12.8);solid([.055,.085,.135,.35],15.8,16.65,'ivory')}
  if(k==='G02'){frame([.035,.12,.97,.92],15.3,3.65);mass([.045,.03,.105,.64],0,16.05,4,'brick',2.8);solid([.83,.08,.94,.18],0,10.5,'ivory');solid([.12,.18,.26,.27],15.3,15.74,'stone')}
  if(k==='G04'){frame([.035,.11,.965,.88],14.78,3.4,true);mass([.035,.06,.224,.68],0,15.65,4,'brick',2.85);mass([.81,.25,.96,.89],0,12.65,3,'ivory',3.1);solid([.11,.12,.23,.24],15.65,16.27,'ivory')}
- if(k==='G06'){mass([.03,.035,.559,.242],0,11.85,3,'brick',3.52);mass([.049,.18,.271,.79],0,12.45,3,'brick',3.65);mass([.032,.704,.964,.952],0,14.92,4,'ivory',3.18);solid([.055,.729,.15,.873],14.92,15.6,'stone');solid([.16,.034,.29,.145],11.85,12.55)}
  if(k==='G07'){mass([.026,.04,.955,.20],0,10.86,3,'brick',3.25);mass([.752,.16,.952,.916],0,12.94,3,'brick',3.67);mass([.107,.80,.963,.958],0,10.85,3,'ivory',3.18);mass([.116,.803,.903,.952],10.85,48.92,12,'brick',2.38);solid([.22,.822,.62,.924],49.13,50.03,'stone','gray');mass([.427,.951,.899,.964],10.86,32,7,'ivory',2.35);solid([.399,.927,.429,.964],10.86,32.23,'ivory','ivory')}
  const hip=(u,v,U,V,y,H,col='roof')=>{let a=uv(u,v),b=uv(U,v),e=uv(U,V),d=uv(u,V),p=uv(u+(U-u)*.16,(v+V)/2),q=uv(U-(U-u)*.16,(v+V)/2);quad(P(a,y),P(p,H),P(q,H),P(b,y),col);quad(P(e,y),P(q,H),P(p,H),P(d,y),col);tri(P(b,y),P(q,H),P(e,y),'tile');tri(P(d,y),P(p,H),P(a,y),'tile')},post=(u,v,H)=>solid([u-.24/W,v-.24/D,u+.24/W,v+.24/D],0,H,'stone','stone');
- if(k==='X01'){mass([.11,.13,.91,.885],0,3.64,1,'brick',3.75);solid([.073,.095,.946,.915],3.64,3.9,'ivory','tile');hip(.073,.095,.946,.915,3.9,5.15,'tile')}
- if(k==='X02'){mass([.16,.08,.835,.87],0,3.49,1,'stone',4.8);solid([.107,.066,.887,.94],3.50,3.83,'gray','shade');for(let z of [.25,.45,.65])solid([.41,z,.65,z+.107],3.83,3.92,'deep','glass');for(let x of [.12,.86])post(x,.91,3.5)}
  if(k==='X03'){solid([.064,.18,.933,.85],3.03,3.27,'gray','shade');for(let x of [.12,.4,.64,.88])for(let z of [.26,.77])post(x,z,3.07);solid([.12,.23,.88,.25],2.70,3.04,'shade','shade')}
  for(const [k,d]of Object.entries(groups)){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(d.p,3));ge.setAttribute('color',new T.Float32BufferAttribute(d.c,3));ge.computeVertexNormals();ge.computeBoundingSphere();const m=new T.Mesh(ge,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:k==='glass'?.42:.85,metalness:k==='glass'?.16:.02}));m.name=h.id+'-'+k;m.castShadow=m.receiveShadow=true;g.add(m)}return g}

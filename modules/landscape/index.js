@@ -1,8 +1,13 @@
-// Vegetation mapped from the project's V1.2 registered satellite reference; no physics or live server mutation.
-export async function applyCampusLandscape({THREE:T,scene,camera,renderer,data,quality='auto'}){
+import {supportedFoot45,woodlandFeet45,seatWoodland45} from './woodlandFeet45.mjs';
+import {ridge45} from './ridge45.mjs';
+import {createGroundGarden45} from '../../groundGarden45.mjs';
+import {seasonal45,protected45} from './seasons45.mjs';
+import {landscape45} from '../../trees45.mjs';
+export async function applyCampusLandscape({THREE:T,scene,camera,renderer,data,environment,quality='auto'}){
  if(scene.userData.campusLandscape)return scene.userData.campusLandscape;
  const mob=quality==='mobile'||quality==='low'||quality==='auto'&&(/Mobile|Android/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches);
- const url=new URL('./landscape.json',import.meta.url);const res=await fetch(url);if(!res.ok)throw Error('景观分布文件 HTTP '+res.status);const S=await res.json();
+ const url=new URL('./landscape.json',import.meta.url),S=landscape45;
+ const seasons=seasonal45(T,mob,scene);
  const loader=new T.TextureLoader(),[mask,leaf]=await Promise.all([loader.loadAsync(new URL('./green-mask.png',url)),loader.loadAsync(new URL('./leaf.webp',url))]);mask.colorSpace=T.NoColorSpace;leaf.colorSpace=T.SRGBColorSpace;
  const root=new T.Group();root.name='V5 / 校园公共绿化（卫星约束、非测树）';root.userData.noCollision=true;const tracked=[],geo=[],materials=[],oldHooks=[];const ext=S.extent, width=ext[2]-ext[0],depth=ext[3]-ext[1];
  const cn=document.createElement('canvas');cn.width=768;cn.height=560;const ctx=cn.getContext('2d');ctx.fillStyle='black';ctx.fillRect(0,0,cn.width,cn.height);for(const [x,z,h,rad] of S.trees){
@@ -10,8 +15,8 @@ export async function applyCampusLandscape({THREE:T,scene,camera,renderer,data,q
  const ao=new T.CanvasTexture(cn);ao.colorSpace=T.NoColorSpace;const apply=m=>{if(!m||oldHooks.some(a=>a[0]===m))return;const old=m.onBeforeCompile,cache=m.customProgramCacheKey,priorKey=cache.call(m);oldHooks.push([m,old,cache]);m.onBeforeCompile=function(sh,r){old.call(this,sh,r);
  sh.uniforms.vegMask={value:mask};sh.uniforms.vegOcc={value:ao};sh.uniforms.vegExt={value:new T.Vector4(...ext)};
  sh.vertexShader='attribute float nominalY; varying vec3 vMzuVeg;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMzuVeg=vec3(position.x,nominalY,position.z);');
- sh.fragmentShader='varying vec3 vMzuVeg;uniform sampler2D vegMask;uniform sampler2D vegOcc;uniform vec4 vegExt;\n'+sh.fragmentShader.replace('#include <alphamap_fragment>','#include <alphamap_fragment>\n if(abs(vMzuVeg.y+.044)<.003){vec2 uv=(vMzuVeg.xz-vegExt.xy)/(vegExt.zw-vegExt.xy);uv.y=1.-uv.y;float cov=texture2D(vegMask,uv).r;float occ=texture2D(vegOcc,uv).r;float mott=.5+.5*sin(vMzuVeg.x*.31+sin(vMzuVeg.z*.32))*cos(vMzuVeg.z*.25+sin(vMzuVeg.x*.1));vec2 qxz=vMzuVeg.xz;vec2 twist=mat2(.788,.616,-.616,.788)*qxz; vec3 shifted=texture2D(map,twist*.183+vec2(.183,.612)).rgb; float dst=smoothstep(.02,.27,length(fwidth(qxz))); diffuseColor.rgb=mix(diffuseColor.rgb,shifted,.42+.21*mott); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.161,.223,.078),.26*dst);vec3 grass=mix(vec3(.105,.172,.082),vec3(.20,.265,.115),mott);diffuseColor.rgb*=mix(vec3(.83,.79,.62),vec3(.8,.86,.7)+.91*grass,smoothstep(.12,.78,cov));diffuseColor.rgb*=1.-.29*occ;}');};
- m.customProgramCacheKey=()=>priorKey+':campusV5Veg2';m.needsUpdate=true;};
+ sh.fragmentShader='varying vec3 vMzuVeg;uniform sampler2D vegMask;uniform sampler2D vegOcc;uniform vec4 vegExt;\n'+sh.fragmentShader.replace('#include <alphamap_fragment>','#include <alphamap_fragment>\n if(abs(vMzuVeg.y+.044)<.003){vec2 uv=(vMzuVeg.xz-vegExt.xy)/(vegExt.zw-vegExt.xy);uv.y=1.-uv.y;float cov=texture2D(vegMask,uv).r;float occ=texture2D(vegOcc,uv).r;float mott=.5+.5*sin(vMzuVeg.x*.31+sin(vMzuVeg.z*.32))*cos(vMzuVeg.z*.25+sin(vMzuVeg.x*.1));vec2 qxz=vMzuVeg.xz;vec2 twist=mat2(.788,.616,-.616,.788)*qxz; vec3 shifted=texture2D(map,twist*.183+vec2(.183,.612)).rgb; float dst=smoothstep(.02,.27,length(fwidth(qxz))); diffuseColor.rgb=mix(diffuseColor.rgb,shifted,.42+.21*mott); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.161,.223,.078),.26*dst);vec3 grass=mix(vec3(.105,.172,.082),vec3(.20,.265,.115),mott);diffuseColor.rgb*=mix(vec3(.83,.79,.62),vec3(.8,.86,.7)+.91*grass,smoothstep(.12,.78,cov));diffuseColor.rgb*=1.-.29*occ;}');seasons.turf(sh);scene.userData.westSoil45?.(sh)};
+ m.customProgramCacheKey=()=>priorKey+':campusV5Veg3';m.needsUpdate=true;};
  function bindGround(){scene.traverse(o=>{if(!o.isMesh||!o.geometry?.attributes.nominalY||!o.geometry?.attributes.color||o.geometry.attributes.position.count<30000)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms)if(m.name==='campus:bankBase'&&m.map)apply(m)})}
  bindGround();
  const instance=(g,mat,trans,name)=>{let m=new T.InstancedMesh(g,mat,trans.length);m.name=name;m.userData.noCollision=true;let D=new T.Object3D(),col=new T.Color();
@@ -56,14 +61,43 @@ export async function applyCampusLandscape({THREE:T,scene,camera,renderer,data,q
   g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();
   return g;
  };
+ // Use a tapered bole and two scaffold branches beyond the detailed model.
+ // All families share a single batch with the same world origin as the crown.
+ function farStems(rows){
+  const P=[],I=[];
+  function limb(a,b,r,t,n){
+   const axis=b.clone().sub(a).normalize(),side=new T.Vector3(0,0,1).cross(axis).normalize(),up=axis.clone().cross(side);
+   for(let i=0,first=P.length/3;i<n;i++){
+    const rad=i*2*Math.PI/n,delta=side.clone().multiplyScalar(Math.cos(rad)).addScaledVector(up,Math.sin(rad));
+    for(const [v,k]of [[a,r],[b,t]])P.push(...v.clone().addScaledVector(delta,k).toArray());
+    const j=first+i*2,h=first+(i+1)%n*2;
+    I.push(j,h,j+1,j+1,h,h+1)
+   }
+  }
+  const v=(...p)=>new T.Vector3(...p);
+  limb(v(0,-.013,0),v(.14,.66,0),1,.36,6);
+  limb(v(0,.265,0),v(3.55,.56,1.26),.6,.2,4);
+  limb(v(.1,.326,0),v(-3.22,.588,-1.87),.57,.19,4);
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
+  const mesh=instance(g,new T.MeshLambertMaterial({color:0x88694f}),rows,'Tree trunks / distance');
+  mesh.userData.stemBeyond45=mob?32:47;
+  mesh.userData.distanceLimit=Infinity
+ }
+ const stems=[];
  let offset=0;
  const crowns=[],fars=[],forest=Array.from({length:4},()=>[]);
  const variety=[0xfff6e3,0xeaf2de,0xe4ebf8,0xe2e2db,0xfffef8,0xe6f4fb,0xfff0ca,0xefeddf];
  for(let i=0;i<S.trees.length;i++){
   const [x,z,h,r,k,a,width]=S.trees[i];
-  const row=[[x,0,z],[r,h,r*width],[0,a,0],variety[Math.floor(rnd(i+137)*variety.length)]];
-  forest[k].push(row);crowns.push(row)
+  const row=[[x,0,z],[r,h,r*width],[0,a,0],variety[Math.floor(rnd(S.sourceIndex.get(S.trees[i])+137)*variety.length)]];
+  forest[k].push(row);crowns.push(row);
+  if(!protected45(x,z)){
+   const rad=r*[.05448,.06880,.10162,.06035][k];
+   stems.push([row[0],[rad,h,rad*width],row[2],row[3]])
+  }
  }
+ farStems(stems);
  for(let k=0;k<4;k++){
   const g=new T.BufferGeometry(),n=models[k].stem,xyz=[],cc=[];
   for(let i=0;i<n;i++){
@@ -74,14 +108,44 @@ export async function applyCampusLandscape({THREE:T,scene,camera,renderer,data,q
   const tree=instance(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),forest[k],'Tree trunks & branches'+tag);
   tree.userData.distanceLimit=mob?32:47;
   tree.userData.cyclesAO=true;tree.userData.forked=false;
-  const top=instance(card(k),green,forest[k],'Campus evergreen crowns'+tag);
+  const top=instance(card(k),seasons.cards(green,k,'local'),forest[k],'Campus evergreen crowns'+tag);
   top.userData.lobes=1;top.userData.family=models[k].family;
+  seasons.add(k,models[k],forest[k],instance,seasons.canopy(grove),xyz);
  }
+ const ridge=ridge45(S,data.grade22,mob);
+ const hinterland=new T.BufferGeometry();
+ hinterland.setAttribute('position',new T.Float32BufferAttribute(ridge.positions,3));
+ hinterland.setAttribute('color',new T.BufferAttribute(ridge.tones,4));
+ hinterland.setIndex(ridge.triangles);hinterland.computeVertexNormals();hinterland.computeBoundingSphere();
+ const bed=new T.MeshLambertMaterial({vertexColors:true,side:T.FrontSide,transparent:true,alphaTest:.002,depthWrite:true});
+ const terrain=new T.Mesh(hinterland,bed);
+ terrain.renderOrder=-4;terrain.name='Far northern forest floor';terrain.userData.absolute22=true;
+ root.add(terrain);geo.push(hinterland);materials.push(bed);
+ const ridges=[[],[],[]],stalks=[];
+ function woodland(x,y,z,h,r,k,a,tone){
+  const w=r*(k===2?.088:.061);
+  [x,y,z]=supportedFoot45(x,y,z,w,ridge.ground);
+  ridges[k].push([[x,y,z],[r,h,r*.94],[0,a,0],tone]);
+  stalks.push([[x,y,z],[w,h,w],[0,a,0],0xffffff])
+ }
+ for(const [x,y,z,h,r,k,a] of ridge.trees)woodland(x,y,z,h,r,k,a,0xd5ddc5);
  for(let i=0;i<S.distantTrees.length;i++){
-  const [x,z,y,h,seed]=S.distantTrees[i];if(mob&&i%2)continue;
-  fars.push([[x,y,z],[h*.44,h,h*.46],[0,rnd(i)*6.28,0],0xc2d1c8])
+  const [x,z,y,h]=S.distantTrees[i];if(mob&&i%2)continue;
+  const ground=ridge.ground(x,z);
+  if(ground===undefined)fars.push([[x,y,z],[h*.44,h,h*.46],[0,rnd(i)*6.28,0],0xc2d1c8]);
+  else woodland(x,ground,z,h,h*.395,0,rnd(i)*6.28,0xc2d1c8)
  }
- instance(card(0,1),green,fars,'Outer woodland crowns / illustrative');
+ for(const [k,rows]of ridges.entries()){
+  const o=instance(card(k),seasons.cards(green,k,'far'),rows,'Outer woodland / clustered '+k);
+  o.userData.absolute22=true
+ }
+ const footMask=woodlandFeet45(T,bed,stalks,ridge.ground);
+ const pole=new T.CylinderGeometry(.29,1,1,5,1,true);pole.translate(0,.5,0);
+ const trunks=instance(pole,new T.MeshLambertMaterial({color:0x70553d}),stalks,'Outer woodland stems');
+ seatWoodland45(T,trunks,stalks,ridge.ground);
+ trunks.userData.absolute22=true;
+ terrain.userData.ridge45={faces:ridge.triangles.length/3,trees:stalks.length,added:ridge.trees.length};
+ instance(card(0,1),seasons.cards(green,0,'far'),fars,'Outer woodland crowns / illustrative');
  const shrubs=[[],[],[],[]];
  const shrub=(k,x,y,z,w,h,d,a,tint)=>shrubs[k].push([[x,y,z],[w,h,d],[0,a,0],tint]);
  for(const [color,x,y,z,w,h,d,a=0,tint=0]of data?.parkLeaves22||[]){
@@ -96,11 +160,13 @@ export async function applyCampusLandscape({THREE:T,scene,camera,renderer,data,q
   }
  }
  for(let i=0;i<4;i++)if(shrubs[i].length){
-  const sh=instance(card(i,2),green,shrubs[i],'Garden22 / hedge '+i);sh.userData.distanceLimit=mob?105:186;
+  const sh=instance(card(i,2),seasons.cards(green,i,'hedge'),shrubs[i],'Garden22 / hedge '+i);sh.userData.distanceLimit=mob?105:186;
  }
 
 
  if(S.reliefIndex.length){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(S.reliefPosition.flat(),3));ge.setIndex(S.reliefIndex);let cs=[];for(const [x,y,z] of S.reliefPosition){const t=Math.max(0,Math.min(1,y/37+.13*Math.sin(x*.025+z*.015)));const c=new T.Color(0x697c5a).lerp(new T.Color(0x768773),t);cs.push(c.r,c.g,c.b)}ge.setAttribute('color',new T.Float32BufferAttribute(cs,3));ge.computeVertexNormals();const mt=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});const hill=new T.Mesh(ge,mt);hill.name='Far northern wooded landform / non-surveyed elevation';root.add(hill);geo.push(ge);materials.push(mt)}
+ const garden=createGroundGarden45(T,scene,data,mob,S.trees);
+ delete data.grade22.gardenSheet45;
  const near=[],nearGeo=card(0,3),cardsN=mob?164:362;
  let lastX=Infinity,lastY=0,lastZ=Infinity;
  for(let k=0;k<4;k++){
@@ -109,10 +175,12 @@ export async function applyCampusLandscape({THREE:T,scene,camera,renderer,data,q
   mesh.count=0;root.add(mesh);geo.push(g);near.push(mesh)
  }
  const D=new T.Object3D();
+ const reserved=S.trees.map((t,i)=>[t,i]).filter(([[x,z]])=>protected45(x,z));
  function update(cam=camera){
+  garden?.update(cam);
   if(!cam||Math.hypot(cam.position.x-lastX,cam.position.y-lastY,cam.position.z-lastZ)<3)return;
   lastX=cam.position.x;lastZ=cam.position.z;lastY=cam.position.y;
-  const list=S.trees.map((t,i)=>[i,(t[0]-lastX)**2+(t[1]-lastZ)**2]).filter(q=>q[1]<(mob?23:36)**2&&lastY<32).sort((a,b)=>a[1]-b[1]);
+  const list=reserved.map(([t,i])=>[i,(t[0]-lastX)**2+(t[1]-lastZ)**2]).filter(q=>q[1]<(mob?23:36)**2&&lastY<32).sort((a,b)=>a[1]-b[1]);
   for(let m of near)m.count=0;
   for(const [i,sq]of list){
    const [x,z,h,r,k,a,width]=S.trees[i],m=near[k],base=data?.grade22?.at(x,z)||0;
@@ -135,8 +203,12 @@ export async function applyCampusLandscape({THREE:T,scene,camera,renderer,data,q
  ctx2.fillStyle=gr;ctx2.fillRect(0,0,96,96);
  const shadowTex=new T.CanvasTexture(shadeMap),shade=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const shadeGeo=new T.PlaneGeometry(1,1);shadeGeo.rotateX(-Math.PI*.5);
- const contacts=S.trees.map(([x,z,h,r])=>[[x,.015,z],[r*1.34,1,r*1.22],[0,-.45,0],0xffffff]);
+ // A lit RGB decal casts a halo on dark turf. A black alpha-only tint
+ // can only darken the receiving surface. Retain the two gate inventories.
+ const contacts=S.trees.map(([x,z,h,r])=>[[x,.015,z],[r*1.34,1,r*1.22],[0,-.45,0],protected45(x,z)?0xffffff:0]);
  const sh=instance(shadeGeo,shade,contacts,'Leaf canopy contact');sh.renderOrder=2;
- const tr=root.children[1];tr.onBeforeRender=()=>update();scene.add(root);update();
- const out={stats:{...S.qa,quality:mob?'mobile':'desktop',drawcalls:root.children.length,localCrownInstances:crowns.length,distantCrownInstances:fars.length,treeCollisionBoxes:(data.propBlocks||[]).filter(p=>p.role==="bankTree26").length},bindGround,update,dispose(){scene.remove(root);for(const [m,a,b] of oldHooks){m.onBeforeCompile=a;m.customProgramCacheKey=b;m.needsUpdate=true}for(const g of geo)g.dispose();for(const m of materials)m.dispose();shadowTex.dispose();mask.dispose();leaf.dispose();grove.dispose();ao.dispose();delete scene.userData.campusLandscape}};scene.userData.campusLandscape=out;return out;
+ scene.add(root);seasons.waterPlants();
+ function setSeason(name){if(!seasons.setSeason(name))return false;garden?.setSeason(name);return true}
+ setSeason(environment?.season||'summer');update();
+ const out={setSeason,stats:{seasons:seasons.state,ground:garden?.stats,...S.qa,quality:mob?'mobile':'desktop',drawcalls:root.children.length,localCrownInstances:crowns.length,woodland:terrain.userData.ridge45,distantCrownInstances:fars.length+stalks.length,treeCollisionBoxes:S.trees.length},bindGround,update,dispose(){garden?.dispose();seasons.dispose();scene.remove(root);for(const [m,a,b] of oldHooks){m.onBeforeCompile=a;m.customProgramCacheKey=b;m.needsUpdate=true}for(const g of geo)g.dispose();for(const m of materials)m.dispose();footMask.dispose();shadowTex.dispose();mask.dispose();leaf.dispose();grove.dispose();ao.dispose();delete scene.userData.campusLandscape}};scene.userData.campusLandscape=out;return out;
 }

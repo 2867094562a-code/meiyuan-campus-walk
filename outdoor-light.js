@@ -1,3 +1,10 @@
+// The terrain pass raises each instance at its own origin. A luminaire
+// is rigid, so compensate the arm, bulb and point source back to the pole.
+export function armElevation54(S,x,z,u,v){
+ const G=S.grade22;
+ if(!G||S.gates?.some(g=>Math.hypot(x-g.c[0],z-g.c[1])<88))return 0;
+ return G.at(x,z)-G.at(u,v)
+}
 // Generic game positions. Shape reference: 新区夜景 010 / 湄园夜景 008.
 export function addOutdoorLights(T,scene,S){
  const root=new T.Group();scene.add(root);root.name='Public lighting';
@@ -8,7 +15,10 @@ export function addOutdoorLights(T,scene,S){
  for(const [i,[x,z,a]] of S.gameLampLayout.entries()){
   put(0,x,3.33,z,.094,6.66,.094);put(1,x,.24,z,.168,.48,.168);put(1,x,.56,z,.127,.19,.127);
   for(const [b,y,k] of (i%3===0?[[a,6.6,1],[a+Math.PI,4.72,.62]]:[[a,6.6,1]])){
-   const arm=(i,u,v,w,h,d)=>put(i,x+u*k*Math.cos(b),y+v*k,z-u*k*Math.sin(b),w*k,h*k,d*k,b,.18);
+   const arm=(i,u,v,w,h,d)=>{
+    const X=x+u*k*Math.cos(b),Z=z-u*k*Math.sin(b);
+    put(i,X,y+v*k+armElevation54(S,x,z,X,Z),Z,w*k,h*k,d*k,b,.18)
+   };
    arm(2,.61,.105,1.31,.091,.095);arm(2,1.45,.26,.78,.116,.287);arm(3,1.48,.194,.66,.032,.245);
   }
  }

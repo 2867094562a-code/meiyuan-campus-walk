@@ -3,7 +3,7 @@
 // participate. A render-only layer: the original exterior, admission data and materials
 // are retained. Units are scene art metres, not measurements of a real building.
 import {levelPlan} from './facade-levels.mjs';
-const OPEN=/^(?:X0[1-5]|W02|W04)$/;
+const OPEN=/^(?:X0[2-5]|W02|W04)$/;
 export function wallDepthFor(h){const id=typeof h==='string'?h:h?.id||'';if(OPEN.test(id))return 0;
  if(id==='L02')return .30;if(id==='W01')return .32;if(id==='C01'||id==='N13')return .26;
  if(id[0]==='A')return .27;if(id[0]==='G')return .25;return .24}

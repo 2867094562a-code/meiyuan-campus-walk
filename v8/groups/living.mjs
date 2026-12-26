@@ -1,6 +1,7 @@
 // V8 RC2 · public living study. All floor programmes below are explicitly fictional game design.
 // Inputs limited to non-identifying furnishings / finishes and the V7 traced exterior family.
-// Scene IDs are NOT real dormitory names or a bed assignment. No staff/student records, plans or personal items.
+// Exterior numbers are photo readings only. Rooms are fictional and contain no personal records.
+import {residence45} from '../../residence45.mjs';
 const FURNISHINGS = {
   loft:["dorm","高架床与书桌样间","银灰方管床架、浅木桌面和一扇素色柜门，下部留灰椅","001/002/007"] ,
   studybed:["dorm","桌柜组合样间","连体浅木书桌与开架、灰色桌椅、上层简洁床沿；不陈列个人物品","002/003"] ,
@@ -115,7 +116,7 @@ const SHELL = {
 const COLORS = {松青:'#526f62',木棕:'#896b51',雾蓝:'#617c85',赤陶:'#986658',暖灰:'#827e70',庭绿:'#74826a',砂岩:'#9a8871',石蓝:'#6f8592'};
 const MATERIAL = {松青:'灰绿织面与浅桦木',木棕:'深木端板和暖灰坐面',雾蓝:'雾蓝织面和浅木面',赤陶:'陶色软垫与中性灰木饰面',暖灰:'暖灰桌边和亚麻色座面',庭绿:'灰绿座垫与橡木条凳',砂岩:'砂色搁板和中性木面',石蓝:'蓝灰座面与浅梣木饰面'};
 const ZONE={dorm:'家具样间',lounge:'休息',reading:'阅览',laundry:'洗护',commons:'交流',dining:'简餐',fitness:'舒展',display:'展示',service:'共享服务',seminar:'研习',storage:'整理',porch:'廊边'};
-const NAMES=['北部生活组团','东北生活组团','东侧白顶院落','中央北生活组团'];
+const NAMES=['北部生活组团','东北生活组团','楷苑教师宿舍','中央北生活组团'];
 const WING = id=>id[0]==='N'?3:+id.slice(1)>=19?2:+id.slice(1)>=15?1:0;
 const inside=n=>'03_dormitories/宿舍室内与配套/学生宿舍_'+n+(n==='001'?'.png':'.jpg');
 const plan='01_maps_and_gis/archina_masterplan/湄洲湾职业技术学院_017.jpeg', aerial='01_maps_and_gis/official_aerial_maps/航拍湄园_028.jpg', footprint='01_maps_and_gis/hanjiang_satellite_z18.png';
@@ -134,8 +135,9 @@ function make(id){
   });
   const grade=wing===2?'轮廓推估':'类型参照';
   const formText=wing===2?'屋面示意；'+shell+'。':'V7 外观候选的组团窗面参照，不等于室内窗位实测：'+shell.replace(/[。；;]$/,'')+'。';
-  const estimate=wing===2?'仅核实白顶开口屋面，不认定是寝室。庭边的公共房间、楼层功能、座位、开口和设施是游戏设定，未照搬真实房间。':'游戏层数来自现有场景，不是实测。宿舍资料仅说明床桌、柜、洗衣等物件的外观类型，不对应本栋、具体楼层或住户；楼层功能和家具组合均为游戏设计。';
-  return {id,name:NAMES[wing]+' · '+id,designTheme:theme,grade,facade:formText,estimate,accent:COLORS[palette],evidence:[...sources],levels};
+  const estimate=wing===2?'用户确认快递站后为楷苑教师宿舍。对应楼号、房间设置、楼层分配和家具均为游戏拟合。':'游戏层数来自现有场景，不是实测。宿舍资料仅说明床桌、柜、洗衣等物件的外观类型，不对应本栋、具体楼层或住户；楼层功能和家具组合均为游戏设计。';
+  const place=residence45[id];if(place)sources.add(place.source);
+  return {id,name:(place?place.title+' · 游戏样板':NAMES[wing])+' · '+id,designTheme:theme,grade,facade:formText,estimate,accent:COLORS[palette],evidence:[...sources],levels};
 }
 export const profiles=Object.fromEntries(Object.keys(SCHEDULES).map(id=>[id,make(id)]));
 // Pure audit for build/test; no DOM, renderer, file I/O or mutation of campus data.

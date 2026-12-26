@@ -1,6 +1,18 @@
 import {lamplight}from './lampshade.mjs';
 // Blender Cycles visibility per triangle corner. Colour and the wall-liner source are immutable.
 let table=null,pending=null,bytes=null;
+const replacement45=new Map();
+async function loadReplacement45(id,name){
+ const [x,y]=await Promise.all(['json','bin'].map(t=>fetch(new URL('./data/'+name+'.'+t,import.meta.url))));
+ if(!x.ok||!y.ok)throw Error('无法读取遮蔽图层 '+id);
+ const {rows,sha}=await x.json(),data=new Uint8Array(await y.arrayBuffer());
+ if(data.length!==rows.reduce((n,[m])=>n+m,0))throw Error('遮蔽长度不符 '+id);
+ if(globalThis.crypto?.subtle){
+  const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
+  if(sha!==sum)throw Error('遮蔽校验失败 '+id)
+ }
+ replacement45.set(id,{rows,data});
+}
 export async function prepareAO(){
  if(table)return table;
  if(!pending)pending=(async()=>{
@@ -10,6 +22,7 @@ export async function prepareAO(){
   if(raw.byteLength!==meta.size)throw Error('遮蔽图层长度有误');
   if(globalThis.crypto?.subtle){const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),v=>v.toString(16).padStart(2,'0')).join('');
    if(sum!==meta.sha256)throw Error('遮蔽图层校验失败')}
+  await Promise.all([loadReplacement45('A06','publicA0645'),loadReplacement45('A07','publicA0745'),loadReplacement45('A08','publicA0845'),loadReplacement45('A09','eastA0945'),loadReplacement45('A10','eastA1045'),loadReplacement45('G04','infoG0445'),loadReplacement45('G05','infoG0545'),loadReplacement45('G01','adminNorth45'),loadReplacement45('G03','adminSouth45'),loadReplacement45('G07','tower45'),loadReplacement45('G02','adminLinks45'),loadReplacement45('G06','sideCourt45'),loadReplacement45('X01','heritage45'),loadReplacement45('C01','guiyuan45'),loadReplacement45('X02','poolHouse45'),loadReplacement45('W03','westW0345'),loadReplacement45('W05','westW0545'),loadReplacement45('D21','kaiSouth45'),loadReplacement45('L01','wingL0145'),loadReplacement45('L02','wingL0245')]);
   bytes=new Uint8Array(raw);table=meta;return meta
  })();
  return pending
@@ -73,12 +86,18 @@ function install(m,uniforms,role,lut=null){
 const glass=m=>m?.userData.v9ClearGlass===true;
 export function applyAO(T,scene,root,id){
  if(!table||!table.counts[id])return;
- const [first,rows]=table.counts[id];let index=0,off=first,k=0,v=0,dark=0;const group=scene.userData.baked21??={sha256:table.sha256,ao:{value:1},day:{value:1},records:{}};
+ const native=(root.userData.publicWings45||root.userData.academyEast45||root.userData.infoWings45||root.userData.adminEnd45||root.userData.tower45||root.userData.adminLinks45||root.userData.sideCourt45||root.userData.heritage45||root.userData.guiyuan45||root.userData.poolHouse45||root.userData.safeWing45||root.userData.kaiSouth45||root.userData.centralShell45)&&replacement45.get(id);
+ const [first,rows]=native?[0,native.rows]:table.counts[id];let index=0,off=first,k=0,v=0,dark=0;const group=scene.userData.baked21??={sha256:table.sha256,ao:{value:1},day:{value:1},records:{}};
  root.traverse(o=>{
   if(!o.isMesh||o.userData.localSign||o.userData.artReturn)return;
   const row=rows[index++],ge=o.geometry,ix=ge.index?.array,n=ix?.length||ge.attributes.position.count,ct=ge.attributes.position.count;
   if(!row||row[0]!==n*row[1])throw Error('楼体遮蔽与网格不一致 '+id+' '+index+' '+o.name+' '+n+' '+row?.[0]);
-  const unit=row[1],raw=bytes.subarray(off,off+unit*n);off+=n*unit;
+  if(native){
+   let fingerprint=19;
+   for(const x of ge.attributes.position.array)fingerprint=(Math.imul(fingerprint,31)+Math.round(x*1000))>>>0;
+   if(row[2]!==fingerprint)throw Error(id+' 几何已更改，请重烘局部遮蔽图层')
+  }
+  const unit=row[1],raw=(native?native.data:bytes).subarray(off,off+unit*n);off+=n*unit;
   let ar=raw;
   if(ix||unit>1){
    const values=new Uint32Array(ct),freq=new Uint32Array(ct);ar=new Uint8Array(ct);

@@ -193,9 +193,22 @@ export function createLiftSystem(T,scene,definitions=[],faceExit=null){
       piece('lintel',root,0,y+2.14,.961,1.489,.20,.072,13);
       const display=piece('floor indicator',root,0,y+2.142,1.003,.347,.131,.021,7);lanterns.push(display);
       piece('floor call plate',root,.897,y+1.184,1.009,.144,.327,.026,15);
-      const call=piece('call icon',root,.897,y+1.177,1.027,.071,.071,.016,7);
-      call.material=a.type(index===c.floors.length-1?'▼':'▲');
-      piece('floor number',root,-.875,y+1.514,1.002,.134,.135,.014,15).material=a.type(String(index+1));
+      const arrows=index===0?['▲']:index===c.floors.length-1?['▼']:['▲','▼'];
+      for(const [j,mark] of arrows.entries()){
+        const off=arrows.length===1?0:(.5-j)*.112;
+        const call=piece('call icon',root,.897,y+1.184+off,1.027,.081,.081,.016,7);
+        call.material=a.type(mark);
+      }
+      // Game segment plaque and fixed landing number stay readable when the cab is elsewhere.
+      // Both fit the left reveal. Reuse one small ID texture throughout the shaft.
+      const signed=/^[A-Z]\d\d$/.test(c.id);
+      if(signed){
+        piece('landing plaque rim',root,-.875,y+1.565,1.004,.183,.266,.014,14);
+        piece('landing plaque',root,-.875,y+1.565,1.014,.173,.256,.008,15);
+        const code=piece('game segment',root,-.875,y+1.648,1.022,.163,.065,.006,7);
+        code.material=a.type(c.id,true);
+      }
+      piece('floor number',root,-.875,y+1.514,signed?1.022:1.002,.146,.146,.009,15).material=a.type(String(index+1));
       pane(frames,y,.893);return frames
     });
     // Merge the fixed enclosure by material. Buttons, lanterns and moving sheets stay separate.
@@ -229,10 +242,13 @@ export function createLiftSystem(T,scene,definitions=[],faceExit=null){
     const v=visualFor(c);v.root.visible=true;v.cab.position.y=c.y;
     let nearest=0;for(let i=1;i<c.floors.length;i++)if(Math.abs(c.floors[i]-c.y)<Math.abs(c.floors[nearest]-c.y))nearest=i;
     const text=(c.phase==='moving'?(c.floors[c.goal]>c.y?'▲ ':'▼ '):'')+(nearest+1)+' F';
-    if(v.readout!==text){
+    const destination=c.phase==='closing'||c.phase==='moving'||c.phase==='opening'?c.goal:-1;
+    if(v.readout!==text||v.destination!==destination){
+     v.destination=destination;
      v.readout=text;const a=asset(),screen=a.type(text,true);
      for(const item of [...v.lanterns,v.insideFloor,v.rightInd,v.innerInd])item.material=screen;
-     v.keys.forEach((m,i)=>m.material=a.mats[i===nearest?8:17])
+     // The screen reports the present floor. The button rim marks the selected stop.
+     v.keys.forEach((m,i)=>m.material=a.mats[i===destination?8:17])
     }
     const slide=(l,r,k)=>{l.userData.slide38(k);r.userData.slide38(k)};
     slide(v.left,v.right,c.door);
@@ -307,7 +323,7 @@ export function createLiftSystem(T,scene,definitions=[],faceExit=null){
     if(stand(c,[s.x,s.z],fy,phy)==null)return null;
     for(const p of targets){
       if(stand(c,p,fy,phy)==null)return null;
-      const x=s.x,z=s.z,len=n(p[0]-x,p[1]-z),k=Math.max(1,Math.ceil(len/.145));
+      const x=s.x,z=s.z,len=n(p[0]-x,p[1]-z),k=Math.max(1,Math.ceil(len/.0325));
       for(let i=1;i<=k;i++){
         const xx=mix(x,p[0],i/k),zz=mix(z,p[1],i/k);phy.move(s,xx-s.x,zz-s.z);
         if(n(s.x-xx,s.z-zz)>.045||Math.abs(s.y-fy)>.19||!within(c,s.x,s.z,phy))return null;
@@ -345,10 +361,19 @@ export function createLiftSystem(T,scene,definitions=[],faceExit=null){
     if(!previewExits(c,i,phy)){c.reason='no-safe-landing';return outcome(false,c.reason,c);}
     c.reason='';c.cancelled=false;
     if(c.level!==i){c.calls++;closeTo(c,i);return outcome(true,'empty-car-called',c);}
-    let p=trace(c,[st.x,st.z,st.y],[c.center],i,phy);
-    if(!p)p=trace(c,[st.x,st.z,st.y],[c.floorExits[i]||c.exit,c.center],i,phy);
+    // Approach through the centre of the actual opening, also from beside a jamb.
+    // Check each segment with the normal player physics, including the whole landing.
+    const start=[st.x,st.z,st.y],landing=c.floorExits[i]||c.exit;
+    const lateral=(st.x-c.center[0])*c.fz-(st.z-c.center[1])*c.fx;
+    const forward=(st.x-c.center[0])*c.fx+(st.z-c.center[1])*c.fz;
+    const jambClear=[landing[0]+lateral*c.fz,landing[1]-lateral*c.fx];
+    let p=Math.abs(lateral)<.30?trace(c,start,[c.center],i,phy):null;
+    if(!p&&forward<1.34&&Math.abs(lateral)>1.30)
+      p=trace(c,start,[jambClear,landing,c.center],i,phy);
+    if(!p)p=trace(c,start,[landing,c.center],i,phy);
+    if(!p)p=trace(c,start,[c.center],i,phy);
     if(!p)return outcome(false,'no-board-path',c);
-    owner=c;c.origin=[st.x,st.z,st.y];pathStart(c,'boarding',p);return outcome(true,'walking-into-car',c);
+    owner=c;c.origin=start;c.boardPath=p;pathStart(c,'boarding',p);return outcome(true,'walking-into-car',c);
   }
   function select(i){
     const c=owner;if(!c||c.phase!=='choosing')return outcome(false,'not-choosing',c);
@@ -361,7 +386,11 @@ export function createLiftSystem(T,scene,definitions=[],faceExit=null){
     const s=lastSt,p=s&&[s.x,s.z,s.y],fy=c.floors[c.level];
     let path=null;
     if(p&&c.origin&&Math.abs(c.origin[2]-fy)<.19&&n(p[0]-c.origin[0],p[1]-c.origin[1])>.92){
-      path=trace(c,p,[[c.origin[0],c.origin[1]]],c.level,phy);
+      // Cancel through the same waypoints already reached. A diagonal back to
+      // the initial position can catch the door edge and trap the player.
+      const count=c.phase==='boarding'?c.pathIndex:Math.max(0,(c.boardPath?.length??1)-1);
+      const reverse=(c.boardPath||[]).slice(0,count).reverse();
+      path=trace(c,p,[...reverse,c.origin.slice(0,2)],c.level,phy);
     }
     const fallback=!path&&exits(c,c.level,phy);
     if(!path&&fallback&&p)path=trace(c,p,fallback,c.level,phy);
@@ -470,6 +499,8 @@ export function createLiftSystem(T,scene,definitions=[],faceExit=null){
     const stateText={boarding:'正在进入轿厢',choosing:'请选择楼层',closing:'正在关门',moving:'正在前往 '+to,
       opening:'到站，正在开门',alighting:'正在走出轿厢','exit-blocked':'出口暂被占用，可重试'};
     caption.textContent=liftLabel(c.id)+' · '+(stateText[c.phase]||floor(a.floor));
+    if(!owner&&c.phase==='parked'&&!a.canBoard)caption.textContent+=' · 轿厢在 '+floor(c.level);
+    if(owner&&c.phase==='choosing')caption.textContent+=' · 当前 '+floor(c.level);
     if(c.reason==='no-safe-landing')caption.textContent+=' · 该处没有可站立落点';
     if(c.cancelled&&c.phase==='moving')caption.textContent+=' · 到站安全退出';
     if(c.phase==='choosing'){

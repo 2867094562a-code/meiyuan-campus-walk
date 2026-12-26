@@ -1,3 +1,5 @@
+import {GUIYUAN_TABLES} from '../../v9/dining/guiyuan.mjs';
+import {sharedDining45} from '../../v9/dining/circleHall45.mjs';
 import {attachZone34} from '../../volume34.mjs';
 import {auditorium28,gymnasium28} from '../kit/venues28.mjs';
 import {standRails} from '../kit/stand-rails.mjs';
@@ -5,7 +7,7 @@ import {publicEnvelope} from '../kit/public-shell.mjs';
 // Public sample-room coordinates only. Independent, reversible V8 RC1 art / roaming metadata.
 import {buildInteriorSpecimen} from '../kit/specimens.mjs';
 function variantId(v){if(v&&typeof v==='object')v=v.id||v.variant||v.building||v.name||'';return /N13|long|rect|长条|长凳/i.test(String(v||''))?'N13':'C01'}
-const DIMS={library:[15.8,11.4,3.36,-1.25],hall:[25,25,9.70,0],gym:[42,33,11.50,0],canteen:[18.3,13.8,3.36,.65]};
+const DIMS={library:[15.8,11.4,3.36,-2.03],hall:[25,25,9.70,0],gym:[42,33,11.50,0],canteen:[18.3,13.8,3.36,.65]};
 export function finishForRoam(T,group,kind,variant){
  const id=variantId(variant),g=buildInteriorSpecimen(T,kind,{roam:true,variant:kind==='canteen'?id:kind}),H=DIMS[kind][2];if(group?.isObject3D){g.position.copy(group.position);g.quaternion.copy(group.quaternion);g.scale.copy(group.scale)}
  g.userData.placementProfile={...g.userData.placementProfile,actualTop:H+.002};g.userData.ceilingGroup='V8_ROAM_CEILING';g.userData.semanticVariant=kind==='canteen'?id:kind;attachZone34(T,g);return g;
@@ -39,8 +41,9 @@ export function publicFeatures(kind,variant){
     for(let s of [-1,1]){let bz=z+s*.86,b=box('bench-'+i+'-'+s,x,bz,4.31,.41,0,.495);
      for(let j=0;j<3;j++){let xx=x+[-1.30,0,1.30][j],id='bench-seat-'+i+'-'+s+'-'+j;seat(id,xx,bz,.495,s>0?0:Math.PI,0,b,[[xx,bz+s*.72],[xx-.32,bz+s*.79],[xx+.32,bz+s*.79]],'餐厅长凳')}}
    }
-  }else{ box('square-pier-a',-3.78,-1.57,.61,.61,0,3.35);box('square-pier-b',4.73,-1.62,.61,.61,0,3.35); // Named Guiyuan dining-room study: no inferred central serving island or phantom collision.
-   for(let [i,x,z]of[[1,-5.96,1.93],[2,-1.51,2.09],[3,2.91,2.19],[4,-5.88,4.92],[5,-1.46,4.94],[6,2.94,4.94]]){box('meal-table-'+i,x,z,2.15,.95,0,.814);
+  }else{ sharedDining45(null,{box,seat});
+   box('square-pier-a',-3.78,-1.57,.61,.61,0,3.35);box('square-pier-b',4.73,-1.62,.61,.61,0,3.35); // Named Guiyuan dining-room study: no inferred central serving island or phantom collision.
+   for(const [index,[x,z]] of GUIYUAN_TABLES.entries()){const i=index+1;box('meal-table-'+i,x,z,2.15,.95,0,.814);
     for(let s of [-1,1])for(let t of [-1,1]){let xx=x+s*.55,zz=z+t*.86,id='meal-chair-'+i+'-'+s+'-'+t,b=box(id,xx,zz,.48,.48,0,.891);
      seat(id,xx,zz,.4815,t>0?0:Math.PI,0,b,[[xx,zz+t*.72],[xx+s*.70,zz+t*.36],[xx+s*.72,zz],[xx+s*.76,zz+t*.62]],'餐椅')}}
   }

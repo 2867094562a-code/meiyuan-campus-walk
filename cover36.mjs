@@ -1,290 +1,272 @@
-import {floorAO36} from './ambient36.mjs';
-// Two separate levels. Dimensions are for the virtual walk, not survey data.
-// Five covered lanes align with the wall and apron in V3. The upper stadium remains unchanged.
-const depth=4.68,top=17.25,end=-11.27,width=1.184,first=29.45;
-const rampV=v=>Math.min(0,Math.max(-depth,(v-top)*depth/(top-end)));
-const stairV=v=>-depth+depth*Math.min(28,Math.max(0,Math.ceil((Math.abs(v)-43.0)*28/9.80-1e-6)))/28;
-function dimensions(S){
- const F=S.field23,C=Math.cos(F.rotation),D=Math.sin(F.rotation),[X,Z]=F.center;
- const uv=(x,z)=>[(x-X)*C-(z-Z)*D,(x-X)*D+(z-Z)*C],world=(u,v)=>[X+u*C+v*D,Z+v*C-u*D];
- const base=S.grade22?.pads?.W02??0;
- const rel=(x,z)=>base-(S.grade22?.at(x,z)??0);
- return {C,D,uv,world,base,rel}
-}
-export function trackZone36(S){
- if(!S.field23||!S.cover36)return null;
- const {world,uv,base,rel}=dimensions(S);
- const bounds=[],pillars=[];
- const barrier=(x0,z0,x1,z1,lo,hi)=>bounds.push({x0,z0,x1,z1,lo,hi});
- const upper=(x,z,X,Z)=>barrier(x,z,X,Z,-.38,1.074);
- const low=(x,z,X,Z)=>barrier(x,z,X,Z,-depth-.09,-.25);
- // Perimeter and support shafts. No collision geometry is fitted to a photograph.
- low(26.33,-50.5,26.66,50.5);
- for(const s of [-1,1]){
-  const edge=(u,v,x,z)=>low(u,Math.min(s*v,s*z),x,Math.max(s*v,s*z));
-  edge(26.51,28.34,28.457,33.68);
-  edge(26.45,50.23,48.12,50.54);
-  edge(48.02,43,48.8,50.33);
-  edge(48.02,37.51,48.8,40.64);
-  edge(48.01,40.32,51.93,40.64);
-  const side=(u,v,x,z)=>barrier(u,Math.min(s*v,s*z),x,Math.max(s*v,s*z),-depth,1.04);
-  side(48.62,43,48.8,52.81);side(51.84,40.6,52.02,52.81);
-  upper(48.72,s>0?40.48:-40.77,51.99,s>0?40.77:-40.48);
-  upper(48.66,s>0?40.55:-43.09,48.82,s>0?43.09:-40.55);
- }
- low(48.0,-11.27,48.22,40.34);
- low(48,-11.27,49.32,-11.04);
- // daylight slots open at a high sill, inaccessible edges stay solid
- barrier(49.10,-11.27,49.30,17.26,-depth,1.11);upper(49.09,-17.3,49.30,-11.27);
- barrier(55.3,-17.31,55.52,17.26,-depth,1.11);
- upper(49.18,-17.48,55.53,-17.25);
- // V4 00:21.087, 00:27.085, 00:31.082 and 00:34.078.
- // The slope opens into a deeper bay flanked by white posts, not a wall.
- low(55.3,-40.45,55.52,-17.31);
- low(51.93,-40.64,55.46,-40.32);
- for(const x of [49.63,54.96])for(const v of [-13.35,-21.79,-30.23,-38.67]){
-   pillars.push([x,v]);low(x-.366,v-.366,x+.366,v+.366)
- }
- for(const x of [37.06,45.49])for(let j=-5;j<=5;j++){
-  const z=j*8.73+.32;pillars.push([x,z]);low(x-.365,z-.365,x+.365,z+.365)
- }
- const inBox=(x,z)=>Math.abs(x-S.field23.center[0]-40)<20&&Math.abs(z-S.field23.center[1])<58;
- function env(p,y){
-  const [x,z]=p;if(!inBox(x,z))return null;
-  const [u,v]=uv(x,z),abs=Math.abs(v),add=rel(x,z);
-  if(u<25.5||u>56.15||abs>54)return null;
-  const slope=u>=49.3&&u<=55.3&&v>=-17.25&&v<top;
-  const stairs=u>=48.8&&u<=51.84&&abs>=40.64&&abs<52.8;
-  const room=u>26.33&&u<48.23&&abs<50.5||u>=48&&u<55.31&&v>=-40.32&&v<=end||u>=48&&u<48.81&&abs>=40.64&&abs<=43;
-  let floor=slope?rampV(v):stairs?stairV(v):room&&y< -1.82?-depth:0;
-  if(slope||stairs||floor<-.1)floor+=add;
-  return {u,v,floor,add,room,slope,stairs}
- }
- function blocked(p,y,H,R){
-  const e=env(p,y);if(!e)return null;
-  const {u,v,slope,stairs,room,floor,add}=e;
-  for(const b of bounds)if(y<b.hi+add-.024&&y+H>b.lo+add+.02&&u>b.x0-R&&u<b.x1+R&&v>b.z0-R&&v<b.z1+R)return true;
-  if(slope||stairs||y< -1.82){
-   if(!(slope||stairs||room))return true;
-   if(!slope&&!stairs&&y+H>-.28+add)return true;
-   return false
-  }
-  return null
- }
- return {world,uv,base,bounds,pillars,env,blocked,level:(p,y)=>{const e=env(p,y);return e&&(e.slope||e.stairs||e.floor< -1.85)?e.floor:null}}
-}
-
-// Wall-side track as seen on V3 near 00:15. Exposed services and two public stairheads
-// are reconstructed as independent art. All stair grades and routes are estimates.
+import {trackZone36,arc,arcs,face,half,polar,west,east,innerLoop,drop,path} from './trackPlan45.mjs';
+import {inside45} from './trackInside45.mjs';
+import {parking45} from './parking45.mjs';
+export {trackZone36};
+// South concourse. Geometry is derived from the field frame, never from image pixels.
 export function addCoveredTrack36(T,scene,S){
- if(!S.cover36)return;
- const shape=trackZone36(S),{base,pillars}=shape,field=S.field23;
+ const shape=trackZone36(S);if(!shape)return;
+ const {base,pillars,ground,ramp}=shape,field=S.field23,y=-drop;
  const g=new T.Group(),inside=new T.Group(),open=new T.Group();
- g.name='V36 / 五道风雨跑道';g.userData.datum=base;
+ g.name='南弧 / 五道风雨跑道';g.userData.datum=base;
  g.position.set(field.center[0],base,field.center[1]);g.rotation.y=field.rotation;scene.add(g);
- inside.name='V36 / 场下侧坪';open.name='V36 / 坡道与两端踏步';g.add(inside,open);
+ inside.name='南弧 / 下层直道与停车坪';open.name='南弧 / 停车场侧单坡与采光井';g.add(inside,open);
  scene.userData.track36={g,inside,open,shape};
- const W=0xf1f0e7,pipe=0xad3028,gray=0x8c9291,pale=0xd1d3cc,steel=0x505d60,y=-depth;
- const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,9);
- const collar=new T.CylinderGeometry(1.27,.512,.691,4);collar.rotateY(Math.PI/4);
+ const W=0xedece4,steel=0x647075,gray=0xaaaaa0;
+ const foliage=new T.IcosahedronGeometry(1,0),box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,9);
  const mat=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
- const neutral=mat(0xffffff,.88),brushed=mat(0xffffff,.51,.29),warm=mat(0xffffff,.62);
- warm.emissive.set(0xffedcf);warm.emissiveIntensity=.45;warm.userData.lighting='interior';
- const batches=new Map(),o=new T.Object3D();
- function put(parent,geo,material,col,x,Y,z,w,h,d,rx=0,ry=0,rz=0){
+ const neutral=mat(0xffffff,.86),brushed=mat(0xffffff,.47,.36);
+ const batches=new Map(),o=new T.Object3D(),up=new T.Vector3(0,1,0);
+ function put(parent,geo,material,col,x,h,z,w,b,d,axis=null){
   const key=parent.id+'/'+geo.id+'/'+material.id;
   if(!batches.has(key))batches.set(key,{parent,geo,material,list:[]});
-  o.position.set(x,Y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz,'YXZ');o.updateMatrix();
+  o.position.set(x,h,z);o.scale.set(w,b,d);o.quaternion.identity();
+  if(axis)o.quaternion.setFromUnitVectors(up,axis);o.updateMatrix();
   batches.get(key).list.push([o.matrix.clone(),new T.Color(col)])
  }
- const rect=(...a)=>put(inside,box,neutral,...a),beam=(...a)=>put(open,box,neutral,...a),iron=(...a)=>put(open,box,brushed,...a);
- const rail=(x,z,Z,top,bottom)=>{
-  const len=Math.abs(Z-z),N=Math.ceil(len/1.42);
-  for(let j=0;j<=N;j++){
-   const t=j/N,base=bottom(t),h=top(t)-base;
-   iron(steel,x,base+.5*h,z+(Z-z)*t,.043,h,.048)
-  }
-  for(const h of [0,.472]){
-   const dz=Z-z,dy=top(1)-top(0);
-   iron(h?0x878b89:0x8f9698,x,(top(0)+top(1))*.5-h,(z+Z)*.5,.066,h?.039:.066,Math.hypot(dz,dy)+.012,-Math.atan2(dy,dz))
-  }
- };
- function mesh(parent,geo,m,name,x,Y,z){
-  const obj=new T.Mesh(geo,m);obj.name=name;obj.position.set(x,Y,z);obj.receiveShadow=true;parent.add(obj);return obj
+ const rect=(...a)=>put(inside,box,neutral,...a),beam=(...a)=>put(open,box,neutral,...a);
+ const pt=([x,z],h)=>[x,h,z],lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ function rod(a,b,r=.028,col=steel){
+  const v=new T.Vector3().fromArray(b).sub(new T.Vector3().fromArray(a)),len=v.length();
+  put(open,tube,brushed,col,...lerp(a,b,.5),r,len,r,v.normalize())
  }
- function word(text,fg,bg){
-  const c=document.createElement('canvas');c.width=1536;c.height=128;
-  const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);
-  ctx.font='700 84px Microsoft YaHei, sans-serif';ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,768,65,1470);
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  return new T.MeshStandardMaterial({map,roughness:.87,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.235})
+ function mesh(parent,geo,m,name){
+  const obj=new T.Mesh(geo,m);obj.name=name;obj.receiveShadow=true;parent.add(obj);return obj
  }
- const L=5*width,trackCenter=first+L/2;
- // One surface for the paint and the track. Number glyphs are part of the generated
- // marking map, not coplanar decal geometry. Gray apron on the right when facing -Z.
- const paint=document.createElement('canvas');paint.width=1024;paint.height=320;
- const pen=paint.getContext('2d');pen.fillStyle='black';pen.fillRect(0,0,1024,320);
- pen.fillStyle='white';pen.textAlign='center';pen.textBaseline='middle';pen.font='bold 205px Arial';
- for(let i=0;i<5;i++)pen.fillText(String(5-i),(i+.5)*1024/5,165,148);
- const tex=new T.CanvasTexture(paint);tex.anisotropy=4;
- const floor=mat(0xffffff,.75),F=mesh(inside,new T.BoxGeometry(21.34,.19,100.52),floor,'V36 / 五道、侧坪与运动标线',37.33,y-.095,0);
- F.userData.trackFloor36=true;floorAO36(T,F,'floor');
- floor.onBeforeCompile=sh=>{
-  sh.uniforms.numbers36={value:tex};
-  sh.vertexShader='varying vec2 fieldPos36;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfieldPos36=vec2(position.x+37.33,position.z);');
-  sh.fragmentShader='uniform sampler2D numbers36; varying vec2 fieldPos36;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   float u=fieldPos36.x;float v=fieldPos36.y;
-   float aa=clamp(fwidth(u)*.9,.004,.08);
-   float k=(u-29.45)/1.184;
-   float inside36=smoothstep(-.024-aa,-.024+aa,k)*(1.-smoothstep(5.024-aa,5.024+aa,k));
-   float edge36=abs(k-floor(k+.5))*1.184;
-   float crossing=min(abs(v-30.),abs(v+39.));
-   vec3 out36=vec3(.283,.278,.231);
-   float border36=abs(u-35.97);
-   float detail36=min(abs(u-40.65),min(abs(u-44.48),abs(u-46.45)));
-   float fine36=min(detail36,abs(mod(v+.82,4.365)-2.1825)+(u<40.65?.9:0.));
-   float marking=max(1.-smoothstep(.029,.029+aa,fine36),1.-smoothstep(.086,.086+aa,border36));
-   out36=mix(out36,vec3(.601,.473,.196),marking*.75);
-   vec3 lane36=vec3(.333,.093,.066);
-   float ln36=1.-smoothstep(.019,.019+aa,min(edge36,crossing));
-   vec2 label36=vec2(k*.2,.5-(v-30.99)/1.60);
-   float digit36=texture2D(numbers36,clamp(label36,0.,1.)).r;
-   lane36=mix(lane36,vec3(.871,.849,.739),max(ln36,digit36));
-   vec3 al36=mix(out36,lane36,inside36);
-   float speck36=fract(sin(dot(floor(fieldPos36*161.),vec2(15.651,39.61)))*28962.);
-   al36*=1.+.19*(speck36-.5)*(1.-smoothstep(.012,.08,fwidth(u)))+.019*sin(u*4.52+cos(1.182*v));
-   diffuseColor.rgb*=al36;
-  `);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-   roughnessFactor=mix(.685,.88,inside36);
-  `)
- };
- // Floor contact, caps, white walls, recessed openings, neutral service runs.
- const ceiling36=mat(0xeceee9,.926);ceiling36.emissive.setRGB(.092,.109,.133);
- const deck=mesh(inside,new T.BoxGeometry(21.60,.306,100.62),ceiling36,'V36 / 暗部反光的露明板底',37.213,-.184,0);
- rect(W,26.487,y/2,0,.327,4.57,100.88);
- rect(0xb3b7b2,26.687,y+.125,0,.076,.25,100.53);
- for(const side of [-1,1]){
-  rect(W,37.31,y/2,side*50.401,21.65,4.64,.284);
-  for(const n of [0,1,2,3,4,5]){
-   const z=side*(4.05+n*8.34);
-   rect(0x969f9b,26.752,y+1.56,z,.152,1.42,2.344);
-   rect(0x628785,26.851,y+1.58,z,.076,1.262,2.189);
-   for(const k of [-1,1])rect(0xf4f1e4,26.86,y+1.569,z+k*1.157,.143,1.422,.086);
-   rect(pale,26.861,y+.861,z,.184,.1,2.42);
-   rect(W,26.889,y+1.578,z,.052,1.34,.054);
-  }
-  {
-   const line=mesh(inside,new T.BoxGeometry(31,1.046,.018),word('享受乐趣　增强体质　健全人格　锤炼意志','#214875','#f1f0e7'),'V36 / 运动主题墙',26.683,y+3.15,side*24);
-   line.rotation.y=Math.PI/2;
-  }
-  // Small raised wall-side landing modelled separately from the two exterior flights.
-  const z=side*30;
-  rect(W,27.585,y+.486,z,1.78,.972,3.28);
-  for(let k=0;k<6;k++)rect(0xb3b5b1,27.585,y+.081*(6-k),z+side*(1.795+.323*k),1.771,.162*(6-k),.322);
-  for(let j=-1;j<=1;j++)rect(steel,28.397,y+1.401,z+j*1.48,.046,.88,.052);
-  rect(steel,28.395,y+1.851,z,.056,.056,3.07);
-  rect(steel,28.395,y+1.342,z+side*2.545,.055,.055,2.34,side*.47)
+ const surfaces=new Map();
+ function tri(label,color,a,b,c,uv){
+  if(!surfaces.has(label))surfaces.set(label,{p:[],c:[],uv:[]});
+  const rec=surfaces.get(label),col=new T.Color(color);
+  rec.p.push(...a,...b,...c);for(let k=0;k<3;k++)rec.c.push(col.r,col.g,col.b);
+  if(uv)rec.uv.push(...uv)
  }
- for(const [x,z]of pillars){
-  rect(0xf6f4e9,x,y/2-.185,z,.726,4.321,.726);
-  rect(0x979e9b,x,y+.108,z,.744,.215,.744);
-  put(inside,collar,neutral,0xebe9e0,x,-.756,z,1,1,1,0,Math.PI/4);
-  rect(W,x,-.383,z,1.92,.131,1.92);
-  if(x<48)rect(0xe9e7df,x,-.422,z,.89,.205,8.72)
+ function quad(k,c,a,b,d,e,q){
+  tri(k,c,a,b,d,q&&[q[0],0,q[1],0,q[1],1]);tri(k,c,a,d,e,q&&[q[0],0,q[1],1,q[0],1])
  }
- for(const [n,x]of [27.478,35.934,39.2,43.49,44.125,47.29].entries()){
-  const h=n===2?-.956:-.722,w=n===2?.071:.045;
-  put(inside,tube,brushed,n===4?0x858686:pipe,x,h,0,w,100.20,w,Math.PI/2);
-  for(let j=-11;j<=11;j++){
-   rect(0x828c8b,x,(h-.304)*.5,j*4.36,.022,-h-.25,.024);
-   put(inside,tube,brushed,0x693834,x,h,j*4.36,w+.012,.069,w+.012,Math.PI/2)
-  }
+ const loop=innerLoop.map(([x,z])=>new T.Vector2(x,-z));
+ for(const ids of T.ShapeUtils.triangulateShape(loop,[])){
+  const [a,b,c]=ids.map(i=>innerLoop[i]);
+  tri('五道',0xffffff,pt(a,y),pt(b,y),pt(c,y));
+  tri('板底',0xf1f1ed,pt(c,-.34),pt(b,-.34),pt(a,-.34))
  }
- for(let i=-5;i<6;i++){
-  put(inside,tube,brushed,0xb44333,37.24,-.676,i*8.73+2.8,.035,20.43,.035,0,0,Math.PI/2);
-  for(const x of [30.86,41.4,46.52]){rect(gray,x,-.402,i*8.73+1.98,.29,.123,1.81);put(inside,box,warm,0xf4f5e9,x,-.48,i*8.73+1.98,.209,.052,1.74)}
- }
- // Exterior wall with tall, narrow diffuse lights on the arcade line.
- for(const [a,b] of [[-50.34,-43],[-11.27,40.64],[43,50.34]]){
-   rect(W,48.108,-2.42,(a+b)/2,.207,4.56,b-a);
-   const n=Math.floor((b-a)/4.04);
-   for(let i=0;i<n;i++){
-    const z=a+(i+.5)*(b-a)/n;
-    rect(0xa7aeac,47.89,y+2.08,z,.19,3.64,3.544);
-    put(inside,box,warm,0xb3c9ba,47.76,y+2.07,z,.078,3.394,3.34);
-    rect(W,47.694,y+2.07,z,.093,3.47,.089)
-   }
- }
- // Inset ramp with a slotted grate and a shallow curved white parabolic fascia.
- const span=top-end;
- const asphalt=mat(0x666366,.93);
- const ramp=mesh(open,new T.BoxGeometry(5.998,.14,Math.hypot(span,depth)),asphalt,'V36 / 室外下坡',52.3,y/2-.07095,(end+top)/2);
- ramp.rotation.x=-Math.atan2(depth,span);
- const bayFloor=mat(0xada598,.661);
- const landing=mesh(inside,new T.BoxGeometry(7.30,.18,40.32+end),bayFloor,'V38 / 坡底拓宽侧坪',51.65,y-.09,(end-40.32)/2);
- floorAO36(T,landing,'floor');
- rect(0xe9e5da,53.72,-2.458,-40.463,3.60,4.56,.279);
- rect(0xe9e5da,55.402,-2.447,-28.79,.204,4.58,23.071);
- rect(0xc9bba0,55.231,y+.148,-28.79,.142,.291,23.02);
- rect(0xe9e5da,51.71,-.194,-28.86,7.386,.315,23.20);
- // Thin edge returns and service lines remain clear of the walking capsule.
- for(const x of [49.63,54.96]){
-   rect(0xdcdcd3,x,-.407,-26.0,.797,.182,28.42);
-   for(const q of [-1,1])rect(0xf0eee5,x+q*.376,-2.35,-13.35,.039,3.886,.702);
- }
- for(const x of [50.52,53.61]){
-    put(inside,tube,brushed,x<52?0x9f483a:0x737b79,x,-.711,-26.21,.053,27.91,.053,Math.PI/2);
-    for(let i=0;i<7;i++)rect(steel,x,-.464,-13.68-i*4.283,.026,.47,.032)
- }
- for(const v of [-14.96,-23.41,-31.85,-39.77]){
-   rect(gray,52.25,-.44,v,1.74,.164,.235);
-   put(inside,box,warm,0xfff3db,52.25,-.527,v,1.626,.035,.195);
-   put(inside,tube,brushed,0xb14d38,51.22,-.84,v-1.018,.042,8.1,.042,0,0,Math.PI/2)
- }
- // Low wall panels at the far end make the depth of the span readable.
- for(let c=0;c<5;c++){
-   rect(0x657877,52.33+.61*c,-2.282,-40.301,.489,.767,.056);
-   rect(0xb4b9b0,52.33+.61*c,-2.69,-40.265,.532,.05,.113)
- }
- beam(0x464542,52.3,y+.006,end-.24,5.98,.021,.346);
- for(let n=0;n<80;n++)iron(0x797877,49.35+n*.07455,y+.016,end-.24,.031,.014,.351);
- beam(W,49.208,y/2+.38,(end+top)/2,.184,5.441,span);
- beam(W,55.402,y/2+.38,0,.20,5.441,34.50);
- beam(W,52.303,.365,-17.351,6.43,1.11,.19);
- beam(0xd8d5c9,49.21,.208,(end-17.25)/2,.189,1.12,17.25+end);
- beam(W,52.38,-.195,-14.26,6.29,.316,5.98);
- beam(W,48.557,-.189,-14.26,1.32,.31,5.98);
- for(let j=-9;j<=9;j++){
-  const x=52.305+j*.596,z=-11.24+.019*j*j;
-  beam(0xeee9de,x,.026,z,.608*Math.hypot(1,j*.064),1.22,.255,0,-Math.atan(j*.064))
- }
- const sign=mesh(open,new T.BoxGeometry(3.81,.56,.051),word('享 受 乐 趣   增 强 体 质','#a73830','#efebe2'),'V38 / 运动题字',52.3,.039,-10.864);
- for(const x of [49.206,55.397])rail(x,-17.24,17.25,()=>1.115,()=>.767);
- // Two upper stairheads. Treads, supports and handrails use the same count as walking.
  for(const s of [-1,1]){
-  beam(0xc6c7bf,49.926,y-.111,41.82*s,3.854,.222,2.36);
-  beam(W,48.404,-.165,41.82*s,.785,.261,2.36);
-  beam(W,49.174,y/2,40.52*s,5.67,4.733,.236);
+  rect(W,s*49.13,y+2.17,60.25,.26,4.34,9.5);
+  rect(W,s*42.775,y+2.17,65.13,12.45,4.34,.26);
+  for(const [l,h]of [[65,74.44],[77.46,82.22]]){
+   rect(W,s*36.68,y+2.17,(l+h)/2,.26,4.34,h-l);
+   rect(0x9ca29d,s*36.538,y+.084,(l+h)/2,.033,.168,h-l)
+  }
+  rect(0x9a4339,s*36.451,y+1.975,73.99,.096,3.95,.104);
+  rect(0xdddcd6,s*36.513,y+1.736,71.89,.105,.872,.617);
+  for(let i=0;i<9;i++)rect(0x7e8789,s*36.452,y+1.42+i*.077,71.89,.024,.027,.482);
+  beam(0xcacac1,s*37.275,y-.101,75.95,1.45,.202,3.02);
   for(let i=0;i<28;i++){
-   const high=y+(i+1)*depth/28,z=s*(43+(i+.5)*.35);
-   beam(i%2?0xb3b4af:0xbabbb6,50.32,high-.117,z,3.034,.234,.35);
-   beam(0xe2dfd0,50.32,high+.0025,z-s*.136,3.041,.005,.029)
+   const h=y+(i+1)*drop/28,u=s*(38+(i+.5)*.35);
+   beam(i%2?0xb5b2a9:0xbdbab0,u,h-.121,75.95,.35,.242,3.02);
+   beam(0x827f76,u-s*.128,h+.003,75.95,.038,.006,3.016)
   }
-  for(const u of [48.716,51.927]){
-   const begin=u<50?43:40.64;
-   beam(W,u,y/2,(begin+52.8)*s*.5,.168,-y+.029,52.8-begin);
-   rail(u,40.64*s,52.8*s,()=>1.046,()=>0);
-   rail(u<50?48.938:51.702,43.07*s,52.737*s,t=>y+.982+t*4.619,t=>y+.043+t*4.619);
+  for(const z of [74.44,77.46]){
+   beam(W,s*42.175,-2.22,z,11.25,4.95,.163);
+   for(let j=0;j<=10;j++){
+    const t=j/10,x=s*(36.55+t*11.25),v=z+(z<75?.173:-.173);
+    rod([x,.14,z],[x,1.113,z]);
+    const h=y+t*drop,u=s*(38+t*9.68);
+    rod([u,h,v],[u,h+.96,v],.022)
+   }
+   for(const h of [.64,1.113])rod([36.55*s,h,z],[47.8*s,h,z],.032);
+   const v=z+(z<75?.173:-.173);
+   rod([38*s,y+.96,v],[47.68*s,.96,v],.038)
   }
-  for(const u of [48.716,50.336,51.927])iron(steel,u,.546,40.685*s,.054,1.069,.054);
-  for(const h of [1.041,.554])iron(steel,50.321,h,40.685*s,3.282,.067,.065)
+  for(const x of [36.55*s,47.8*s]){
+   for(let j=0;j<=16;j++)rod([x,0,74.44+3.02*j/16],[x,1.114,74.44+3.02*j/16],j%4?.013:.028);
+   for(const h of [.09,1.113])rod([x,h,74.44],[x,h,77.46],.031)
+  }
+ }
+ // Both leaf walls retain the cut. Their feet, the asphalt and the walking function
+ // share the exact two triangles at each section, including the change of direction.
+ for(const [a,b,c]of shape.faces)tri('坡面',0x7f7c74,a,c,b);
+ for(let j=0;j<2;j++){
+  const sections=path.map((pair,i)=>{
+   const q=pair[j],a=pair[0],b=pair[1],w=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   const h=ground(q)+[.31,.58,.81,.86,.94,.72][i],edge=q.map((n,k)=>n+(b[k]-a[k])*(j?1:-1)*.225/w);
+   return [pt(q,ramp[i][j][1]-.08),pt(q,h),pt(edge,h),pt(edge,ramp[i][j][1]-.1)]
+  });
+  sections.forEach((row,i)=>{
+   if(!i||i===sections.length-1)quad('边墙',W,...row);
+   if(!i)return;
+   const prev=sections[i-1];
+   for(let k=0;k<3;k++)quad('边墙',k===1?0xd2d1c8:W,prev[k],row[k],row[k+1],prev[k+1]);
+  })
+ }
+ const [l,r]=ramp[0];
+ // V4 32 s. Section covers, cross ties and outer rails sit on the actual
+ // sloped triangles. Keep the throat clear of both the footpath and painted lines.
+ const grate=(t,d,h)=>{
+  const [x,,z]=lerp(l,r,t),a=x-.116*d,b=z+.993*d;
+  const pt=shape.world(a,b),off=ground([a,b]);
+  return [a,(shape.level(pt,y-off)??(y-off))+off+h,b]
+ };
+ const strip=(a,b,c,d,h,col)=>quad('边墙',col,grate(a,c,h),grate(b,c,h),grate(b,d,h),grate(a,d,h));
+ for(let j=0;j<10;j++){
+  const a=.004+j*.0992,b=a+.09885;
+  strip(a,b,.038,.388,.0027,0x242427);
+  for(const d of [.038,.206,.371])strip(a,b,d,d+.017,.006,0x595957);
+  for(let i=0;i<16;i++){
+   const x=a+i*(b-a)/16;
+   strip(x,x+.00236,.046,.38,.0087,i===0?0x434343:0x696862)
+  }
+ }
+ // Open gallery and planted banks. A continuous fascia runs above the single street throat.
+ for(let i=0;i<arc.length-1;i++){
+  const a=arc[i],b=arc[i+1],gap=(a+b)/2>west&&(a+b)/2<east;
+  const ring=(k,color,r0,h0,r1,h1,uv)=>quad(k,color,pt(polar(a,r0),h0),pt(polar(b,r0),h0),pt(polar(b,r1),h1),pt(polar(a,r1),h1),uv);
+  ring('边墙',0xbf9483,50.69,.014,53.98,.014);
+  ring('边墙',0xb7b5a9,53.88,-.345,54.16,-.345);
+  ring('边墙',W,53.94,.016,53.94,1.267);
+  ring('边墙',0xd7d7cd,53.94,1.267,54.18,1.267);
+  ring('弧带',0xffffff,54.17,-.344,54.17,1.267,[i/(arc.length-1),(i+1)/(arc.length-1)]);
+  if(gap)continue;
+  ring('边墙',0x787e78,54.0,y-.09,54.0,y+.77);
+  ring('边墙',0xb8b6aa,54.0,y+.77,54.33,y+.77);
+  const qa=polar(a,61),qb=polar(b,61);
+  quad('边墙',0x6a8248,pt(polar(a,54.32),y+.75),pt(polar(b,54.32),y+.75),pt(qb,ground(qb)),pt(qa,ground(qa)));
+  ring('边墙',i%3?0x60833b:0x68853f,54.31,y+.76,54.5,y+1.38);
+  ring('边墙',i%3?0x788f48:0x7b954b,54.5,y+1.38,55.3,y+1.4);
+  const m=(a+b)/2;
+  for(let n=0;n<3;n++){
+   const q=polar(a+(b-a)*(.16+n*.33),60.84);
+   if(m<west-.032||m>east+.032)put(open,foliage,neutral,(i+n)%3?0x6f8939:0x778d45,q[0],ground(q)+.158,q[1],.53,.41+.081*Math.sin(9*i+n),.49);
+   if(m<west-.036||m>east+.036)for(let j=0;j<3;j++){
+    const p=polar(a+(b-a)*(.16+n*.33),54.79+.46*j);
+    put(open,foliage,neutral,[0x51712e,0x648034,0x719438,0x68823d][(i+2*j+n)%4],p[0],y+1.18+.06*j+.055*Math.cos(i*7+n*12+j),p[1],.47,.37,.43)
+   }
+  }
+ }
+ for(const a of [arc[0],arc.at(-1)]){
+  const back=polar(a,61);
+  quad('边墙',0x89975d,pt(polar(a,54),y-.03),pt(polar(a,54),0),pt(back,ground(back)),pt(back,y-.03));
+  quad('边墙',W,pt(polar(a,53.94),0),pt(polar(a,54.17),-.34),pt(polar(a,54.17),1.267),pt(polar(a,53.94),1.267))
+ }
+ inside45(T,inside,shape);
+ parking45(T,open,shape);
+ for(const [k,{p,c,uv}]of surfaces){
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(c,3));
+  if(uv.length)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.computeVertexNormals();
+  const m=mat(0xffffff);m.side=T.DoubleSide;m.vertexColors=true;
+  const obj=mesh(['五道','板底'].includes(k)?inside:open,geo,m,'南弧 / '+k);
+  if(k==='板底'){m.emissive.setRGB(.116,.112,.103);m.roughness=.94}
+  if(k==='坡面'){
+   m.roughness=.83;
+   m.onBeforeCompile=s=>{
+    s.vertexShader='varying vec2 road45;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nroad45=position.xz;');
+    s.fragmentShader='varying vec2 road45;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     float n45=fract(sin(dot(floor(road45*115.),vec2(22.21,77.39)))*6471.);
+     diffuseColor.rgb*=1.+.22*(n45-.5)*(1.-smoothstep(.01,.055,fwidth(road45.x)))+.022*sin(road45.y*4.5+road45.x);
+    `)
+   }
+  }
+  if(k==='弧带'&&typeof document!=='undefined'){m.map=banner(T);m.emissiveMap=m.map;m.emissive.setRGB(.13,.13,.13)}
+  if(k==='边墙')m.emissive.setRGB(.028,.029,.028);
+  if(k==='五道'&&typeof document!=='undefined'){
+   obj.userData.trackFloor36=true;
+   court(T,geo,m,pillars)
+  }
  }
  for(const {parent,geo,material,list} of batches.values()){
-   const m=new T.InstancedMesh(geo,material,list.length);
-   list.forEach(([a,c],i)=>{m.setMatrixAt(i,a);m.setColorAt(i,c)});
-   m.receiveShadow=true;m.name='V36 / 场地分件';m.computeBoundingSphere();parent.add(m)
+  const m=new T.InstancedMesh(geo,material,list.length);
+  list.forEach(([a,c],i)=>{m.setMatrixAt(i,a);m.setColorAt(i,c)});
+  m.receiveShadow=true;m.name='南弧 / 护栏和结构';m.computeBoundingSphere();parent.add(m)
  }
  g.traverse(o=>{if(o.isMesh)o.userData.absolute22=true});
  return g
+}
+function banner(T){
+ const canvas=document.createElement('canvas');canvas.width=4096;canvas.height=112;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#f5f4eb';ctx.fillRect(0,0,4096,112);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 80px KaiTi,Microsoft YaHei,serif';
+ ctx.fillStyle='#ac3836';
+ const motto='文明其精神野蛮其体魄';
+ for(let i=0;i<motto.length;i++)ctx.fillText(motto[i],1350+141*i+(i>4?110:0),58);
+ for(let i=0;i<16;i++){
+  const x=i<8?82+i*159:2941+(i-8)*151;
+  ctx.save();ctx.translate(x,58);ctx.strokeStyle=ctx.fillStyle=['#567886','#4e8070','#74667f','#876051'][i%4];
+  ctx.lineWidth=5;ctx.lineJoin='round';ctx.lineCap='round';
+  function stroke(...v){
+   ctx.beginPath();ctx.moveTo(v[0],v[1]);for(let j=2;j<v.length;j+=2)ctx.lineTo(v[j],v[j+1]);ctx.stroke()
+  }
+  function circle(x,y,r,fill=false){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);fill?ctx.fill():ctx.stroke()}
+  circle(12,-30,7,true);ctx.lineWidth=9;stroke(5,-19,-10,5);ctx.lineWidth=6;
+  stroke(-3,-12,-22,-16,-32,-5);stroke(5,-17,14,-3,29,-8-i%4*5);
+  if(i%3===0){
+   stroke(-9,5,7,7,11,24);stroke(-9,5,-18,18,0,20);ctx.lineWidth=3;
+   circle(-25,22,16);circle(26,22,16);stroke(-25,22,-3,21,15,1,26,22);stroke(-25,22,-13,5,15,1)
+  }else{
+   stroke(-11,5,11,i%2?7:18,22,35);stroke(-10,5,-24,22,-39,17);
+   if(i%3===1)circle(32,-29,7)
+  }
+  ctx.restore()
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
+}
+function court(T,geo,m,pillars){
+ // Contact falloff for this floor only. The old east-side V36 AO is obsolete.
+ const ao=new Uint8Array(512*256*4),pos=geo.attributes.position,uv=[];
+ for(let j=0;j<256;j++)for(let i=0;i<512;i++){
+  const x=(i+.5)/5.12-50,z=54+(j+.5)*.168;
+  const wall=Math.min(49-Math.abs(x),z-55.5,z>=65?36.55-Math.abs(x):65-z+(Math.abs(x)<36.55?8:0));
+  let occ=.41*Math.exp(-Math.max(0,wall)*1.52);
+  for(const [u,v]of pillars){
+   if(Math.abs(x-u)+Math.abs(z-v)>3.4)continue;
+   const d=Math.hypot(Math.max(0,Math.abs(x-u)-.36),Math.max(0,Math.abs(z-v)-.36));
+   occ=Math.max(occ,.53*Math.exp(-d*2.85))
+  }
+  const k=4*(i+512*j);ao[k]=ao[k+1]=ao[k+2]=255*(1-occ);ao[k+3]=255
+ }
+ for(let i=0;i<pos.count;i++)uv.push((pos.getX(i)+50)/100,(pos.getZ(i)-54)/43.008);
+ geo.setAttribute('uv1',new T.Float32BufferAttribute(uv,2));
+ m.aoMap=new T.DataTexture(ao,512,256);m.aoMap.channel=1;m.aoMap.magFilter=T.LinearFilter;m.aoMap.minFilter=T.LinearFilter;m.aoMap.needsUpdate=true;
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,1024,256);
+ ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 188px Arial';
+ for(let i=0;i<5;i++)ctx.fillText(String(5-i),(i+.5)*1024/5,131,130);
+ const numbers=new T.CanvasTexture(canvas);numbers.anisotropy=4;
+ m.onBeforeCompile=sh=>{
+  sh.uniforms.numbers45={value:numbers};
+  sh.vertexShader='varying vec2 court45;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncourt45=position.xz;');
+  sh.fragmentShader='uniform sampler2D numbers45; varying vec2 court45;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float x45=court45.x,z45=court45.y;
+   float aa45=clamp(fwidth(z45)*.73,.003,.08);
+   float k45=(z45-57.81)/1.184;
+   float lanes45=(1.-smoothstep(2.526-aa45,2.526+aa45,abs(k45-2.5)))*(1.-smoothstep(39.9,39.9+aa45,abs(x45)));
+   float edge45=abs(k45-floor(k45+.5))*1.184;
+   float cross45=min(abs(x45-30.),abs(x45+39.));
+   // V3 10.3 s: a broad ivory separation line and faint inset yellow
+   // rectangles. Avoid stencils and keep the ramp sightline open.
+   vec2 apronCell45=abs(mod(court45-vec2(0.,65.),8.5)-4.25);
+   vec2 outside45=apronCell45-vec2(3.76,2.94);
+   vec2 inset45=outside45+vec2(.42,.41);
+   float mark45=min(abs(max(outside45.x,outside45.y)),abs(max(inset45.x,inset45.y)));
+   float zone45=smoothstep(65.,65.55,z45)*(1.-smoothstep(89.8,90.25,z45))*(1.-smoothstep(52.1,52.4,length(court45-vec2(0.,42.195))));
+   float paint45=(1.-smoothstep(.022,.022+aa45,mark45))*zone45;
+   float band45=1.-smoothstep(.095,.095+aa45,abs(z45-64.085));
+   float wear45=.56+.13*sin(1.6*x45+.51*z45)*sin(6.3*z45);
+   vec3 apron45=mix(vec3(.388,.373,.312),vec3(.947,.624,.158),paint45*wear45);
+   apron45=mix(apron45,vec3(.806,.763,.553),band45*.9);
+   vec3 red45=vec3(.408,.102,.076);
+   float stripe45=1.-smoothstep(.022,.022+aa45,min(edge45,cross45));
+   float digits45=texture2D(numbers45,clamp(vec2(k45*.2,.5-(x45-31.03)/1.62),0.,1.)).r;
+   red45=mix(red45,vec3(.886,.867,.776),max(stripe45,digits45));
+   float dust45=fract(sin(dot(floor(court45*150.),vec2(15.651,39.61)))*28962.);
+   float light45=smoothstep(32.,53.,length(court45-vec2(0.,42.195)));
+   diffuseColor.rgb*=mix(apron45,red45,lanes45)*(.94+.23*light45+.17*(dust45-.5)*(1.-smoothstep(.01,.08,aa45))+.017*sin(z45*4.53+cos(1.18*x45)));
+  `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+   roughnessFactor=mix(.415,.86,lanes45);
+  `).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   vec2 cells45=mod(court45-vec2(.12,60.3)+4.25,8.5)-4.25;
+   totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.985,.907)*(.094+.164*exp(-dot(cells45,cells45)/10.));
+  `)
+ }
 }

@@ -1,3 +1,4 @@
+import {sharedDining45} from './circleHall45.mjs';
 // RC2: Guiyuan's named public photographs support the appearance of individual elements, never their photographed floor, spacing or quantity.
 import {meshKit} from '../../v8/kit/geometry.mjs';
 import {publicEnvelope,drawEnvelope} from '../../v8/kit/public-shell.mjs';
@@ -16,7 +17,7 @@ const records={
  'globe-pendant':['金色镂空球形吊灯','灯具','经线细笼、交叠斜圈与可见中央灯芯','拉丝金 / 暖白','R5-F/末图','依据末图球形镂空轮廓；非四宫格的交叉线条灯。'],
  fan:['白色吊扇','吊扇','三叶渐宽翼片、吊杆与圆形电机仓','哑白 / 珍珠灰','R5-F/末图','观察支持白色吊扇，叶数与规格为游戏推估。']};
 export const GUIYUAN_ASSETS=Object.freeze(Object.fromEntries(Object.entries(records).map(([key,[title,category,geometryVariant,materialVariant,sourceId,usage]])=>[key,{key:'guiyuan.'+key,localKey:key,title,category,geometryVariant,materialVariant,sourceId,usage}])));
-export const GUIYUAN_TABLES=Object.freeze([[-5.96,1.93],[-1.51,2.09],[2.91,2.19],[-5.88,4.92],[-1.46,4.94],[2.94,4.94]]);
+export const GUIYUAN_TABLES=Object.freeze([[-5.96,1.82],[-1.51,1.82],[2.91,1.82],[-5.88,5.10],[-1.46,5.10],[2.94,5.10]]);
 export const GUIYUAN_VIEW=Object.freeze({camera:[6.55,1.66,5.28],target:[-4.7,1.95,1.74],fov:66});
 const cs=(n)=>Math.cos(n),sn=(n)=>Math.sin(n),TAU=Math.PI*2;
 const fresh=(T,key)=>{const g=new T.Group();g.name='桂园 / '+GUIYUAN_ASSETS[key].title;g.userData.catalogAsset={...GUIYUAN_ASSETS[key]};g.userData.guiyuanKey=key;return g};
@@ -60,12 +61,13 @@ export function buildGuiyuanRoom(T){const E=publicEnvelope('canteen','C01'),g=ne
    for(let i=0;i<4;i++)k.box(x,.45+i*.66,z,.562,.012,.562,'#887d68')
   }
   for(let x of [-7.2,-2.8,1.6,6])k.box(x,3.19,-.3,.17,.22,12.7,'#2b2c2b','metal');
+  sharedDining45(k,null);
   const frameRoles=new Set(['window-jamb','window-head','window-sill-frame','mullion','transom','embedded-glass']);drawEnvelope(T,k,g,{...E,boxes:E.boxes.filter(q=>!frameRoles.has(q.role))});k.finish();
  for(const hole of E.holes.filter(q=>q.type==='window')){const side=hole.face==='left'||hole.face==='right',n=1+E.boxes.filter(b=>b.side===hole.face&&b.role==='mullion'&&Math.abs((side?b.z:b.x)-hole.u)<hole.w/2).length;const x=side?(hole.face==='left'?-E.width/2:E.width/2):hole.u,z=side?hole.u:(hole.face==='back'?-E.depth/2:E.depth/2),y=(hole.y1+hole.y0)/2,opts={w:hole.w,h:hole.y1-hole.y0,n};for(const key of ['window','frame'])put(key,x,y,z,side?Math.PI/2:0,opts)}
  for(const [i,[x,z]] of GUIYUAN_TABLES.entries()){put('table',x,0,z);for(let s of [-1,1])for(let t of [-1,1])put('chair',x+s*.55,0,z+t*.86,t>0?0:Math.PI,{cool:i%3===1&&s<0,orange:t===1}).userData.restId='meal-chair-'+(i+1)+'-'+s+'-'+t}
  const ceiling=new T.Group();ceiling.name='V8_ROAM_CEILING';ceiling.userData.hideForCutaway=true;put('open-ceiling',0,3.36,0,0,{},ceiling);g.add(ceiling);
  for(const [x,z] of [[-6.13,3.42],[-1.63,3.48],[2.94,3.48],[-4.6,-3],[3,-3]])put('disc-pendant',x,3.24,z);
- for(const [x,z] of [[-5.8,.03],[.55,-1.58],[5.20,.44]])put('globe-pendant',x,3.23,z);
+ for(const [x,z] of [[-5.8,.03],[-5.18,.1],[-4.56,.03],[.55,-1.58],[5.20,.44]])put('globe-pendant',x,3.23,z);
  for(const [x,z] of [[-3.78,1.78],[1.30,4.9],[.4,-4.0]])put('fan',x,3.206,z);
  const lights=new T.Group();lights.name='V8 soft daylight / removable local rig';const hemi=new T.HemisphereLight(0xf3f6ff,0xe1d5b7,.86);lights.add(hemi);const d=new T.DirectionalLight(0xfff4db,.74);d.position.set(-6,8,5);d.target.position.set(.4,0,-1.5);lights.add(d,d.target);g.add(lights);
- Object.assign(g.userData,{scope:'桂园活动配图的局部形制；游戏首层展示位置、数量与尺度推估，不指认现实楼层。',kind:'canteen',sourceType:'校方具名活动局部装修（R5-F），非实测平面',sourceIds:['R5-E','R5-F','GAME'],counts,features:Object.values(GUIYUAN_ASSETS).map(a=>a.title),roamVariant:'C01',view:{camera:[12,8.5,18],target:[0,1.4,0],fov:48},eyeView:GUIYUAN_VIEW,placementProfile:{entranceX:.65,openFrontZ:6.9,endZ:.95},registrable:false,localOrigin:'game room; floor y=0'});return g}
+ Object.assign(g.userData,{scope:'桂园弧窗与黑顶就餐区的局部对应。内部排列和数量为游戏适配。',kind:'canteen',sourceType:'校方具名活动局部装修（R5-F），非实测平面',sourceIds:['R5-E','R5-F','GAME'],counts,features:Object.values(GUIYUAN_ASSETS).map(a=>a.title),roamVariant:'C01',view:{camera:[12,8.5,18],target:[0,1.4,0],fov:48},eyeView:GUIYUAN_VIEW,placementProfile:{entranceX:.65,openFrontZ:6.9,endZ:.95},registrable:false,localOrigin:'game room; floor y=0'});return g}

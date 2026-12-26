@@ -1,5 +1,5 @@
 // Fictitious public art specimen envelope. Dimensions here describe model construction, not measured campus rooms.
-const SIZES={library:[15.8,11.4,3.36,.18,-1.25,2.88],hall:[25,25,9.70,.22,0,3.12],gym:[42,33,11.50,.24,0,3.42],canteen:[18.3,13.8,3.36,.20,.65,2.40]};
+const SIZES={library:[15.8,11.4,3.36,.18,-2.03,2.88],hall:[25,25,9.70,.22,0,3.12],gym:[42,33,11.50,.24,0,3.42],canteen:[18.3,13.8,3.36,.20,.65,2.40]};
 export function publicEnvelope(kind,variant){
  const[W,D,H,t,a,door]=SIZES[kind],ax=kind==='canteen'&&String(variant).toUpperCase()==='N13'?-.4:a;
  const gui=kind==='canteen'&&variant==='C01';const boxes=[],holes=[],wall=kind==='hall'?'#f4f1eb':kind==='gym'?'#eae9e4':'#e1e4d8',timber=kind==='hall';
@@ -36,7 +36,8 @@ export function publicEnvelope(kind,variant){
   part('wall-pier',(lo+end)/2,H/2,0,end-lo,H,t,wall)
  }
  const win=(u,w,y0,y1,n)=>({u,w,y0,y1,n});let back=[],left=[],right=[];
- if(kind==='library'){left=[win(-2,6.65,1.325,2.855,5)];back=[win(3.60,6.32,1.315,2.885,4)]}
+ if(kind==='library'){left=[win(-2,6.65,1.325,2.855,5)];// The reading room now opens onto the atrium behind the last bookcase.
+  back=[{u:.36,w:1.92,y0:0,y1:2.66,door:true},win(4.14,5.03,1.315,2.885,4)]}
  if(kind==='gym'){for(let i=0;i<5;i++)back.push(win(-16.08+i*8.04,7.15,6.55,9.0,6));
  for(let i=0;i<3;i++)left.push(win(-6.72+i*6.72,6.04,3.18,8.44,6))}
  if(kind==='canteen')left=gui?[win(-4.55,3.55,.18,3.04,3),win(-.16,4.15,.18,3.04,3),win(4.46,4.03,.18,3.04,3)]:[win(-2.89,4.48,1.415,2.845,4)];

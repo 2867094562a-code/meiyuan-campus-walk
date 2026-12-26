@@ -61,6 +61,31 @@ export function buildShell(T,rec){
   const {m,g,n,ptr,take,start,offlineIndex24}=src;
   src.exclude24=null;src.capCount=take;
   const live=g.index?.array;
+  // W01 now supplies closed treads. The old clipped seams would bridge the
+  // two flights across the planter. V9 glass indices retain source vertex IDs.
+  if(rec.id==='W01'&&m.userData.stairVertexStart45!=null){
+   const from=m.userData.stairVertexStart45,used=src.exclude24=new Uint8Array(n);
+   for(let j=0;j<n;j++)used[j]=Number((offlineIndex24?.[j*3]??j*3)<from);
+   const skipped=n-used.reduce((a,b)=>a+b,0);
+   if(skipped!==860)throw Error('W01 stair topology mismatch');
+   stats.replacedFaces+=skipped;
+   for(let j=start;j<start+take;j++)if(!capAllowed24(used,j))src.capCount--;
+  }
+  // N13 already has a continuous moulded soffit and rounded perimeter.
+  // Per-triangle backs on this curve protruded through the shared fillet.
+  if(rec.id==='N13'&&m.name==='N13:cast-radius:continuous-envelope'){
+   const used=src.exclude24=new Uint8Array(n).fill(1);
+   const P=g.attributes.position,N=g.attributes.normal;
+   const at=j=>offlineIndex24?.[j]??j;
+   for(let j=0;j<n;j++){
+    const a=at(j*3),b=at(j*3+1),c=at(j*3+2);
+    if(Math.max(P.getY(a),P.getY(b),P.getY(c))<6.115&&
+       Math.min(N.getY(a),N.getY(b),N.getY(c))<-.001){
+     used[j]=0;stats.replacedFaces++
+    }
+   }
+   for(let j=start;j<start+take;j++)if(!capAllowed24(used,j))src.capCount--;
+  }
   if(rec.id==='W02'&&live!==offlineIndex24&&live&&live.length<n*3){
    if(offlineIndex24)throw Error('Expected non-indexed stand source');
    const used=new Uint8Array(n);src.exclude24=used;

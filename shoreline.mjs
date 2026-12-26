@@ -1,17 +1,40 @@
+import {eastBlocked54,addEastReach54} from './eastReach54.mjs';
+import {linkBlocked53,addLinkStream53} from './linkStream53.mjs';
+import {buildWestLobby45,westLobbyFloor45,westLobbyBlocks45} from './liyuanLobby45.mjs';
+import {plazaFloor45,plazaBlocks45} from './liyuanWest45.mjs';
+import {apronBlocks45} from './liyuanTerrace45.mjs';
+import {riverBlock45} from './river45.mjs';
+import {liyuanBankBlocks45} from './liyuanBank45.mjs';
+import {liyuanPond45,liyuanWet45,liyuanStep45} from './liyuan45.mjs';
 import {islet25} from './isle25.mjs';
 // Only the game scene is described here. The rail geometry and collision cache share one source.
+// The north end tapers sharply. Keep the top rail between the seat backs
+// and the original outer steelwork (V7b t=.177). Both render and collision
+// use this same polyline. All 13 tiers and every seat and exit stay fixed.
+export function stadiumRails45(rails){
+ const rear=rails.find(r=>r.extension==='stadium'&&r.mode==='rail'&&r.p.length===81);
+ if(!rear)return rails;
+ const [x,z]=rear.p[0];
+ const slope=rails.find(r=>r.extension==='stadium'&&r!==rear&&Math.hypot(r.p.at(-1)[0]-x,r.p.at(-1)[1]-z)<.1);
+ if(!slope)return rails;
+ const line=rear.p.map(([X,Z,Y],i)=>[X-.255*Math.min(1,Math.max(0,(10-i)/5)),Z,Y]);
+ // A short level return connects to the end of the sloping north handrail.
+ return rails.map(r=>r===rear?{...r,p:line,northReturn:true}:r===slope?{...r,p:[...r.p,line[0]]}:r)
+}
 export function shorelinePhysics(S,inside,radius){
  const data=S.shore18;
  if(!data)return {blocks:()=>false,floor:()=>0};
  const grid=new Map(),cell=(x,z)=>Math.floor(x/8)*2048+Math.floor(z/8);
  const margin=radius+.070;
- const extra=S.grade22?(S.terrain22?.rails||[]).map(r=>({...r,p:r.local})):[];
- for(const rail of [...data.rails,...extra]){
+ // A single L01 rail can bridge the full-height podium and several
+ // stepped surfaces. Interpolate the visible handrail in world space.
+ const extra=S.grade22?(S.terrain22?.rails||[]).map(r=>r.area==='2'?{...r,world:true}:{...r,p:r.local}):[];
+ for(const rail of [...stadiumRails45(data.rails),...extra]){
   for(let i=1;i<rail.p.length;i++){
    const [x,z,y]=rail.p[i-1],[u,v,w]=rail.p[i];
    const dx=u-x,dz=v-z,d2=dx*dx+dz*dz;
    if(d2<1e-8)continue;
-   const segment={x,z,y,dx,dz,d2,dy:w-y,crest:rail.mode==='rail'?.99:1.153};
+   const segment={world:rail.world,x,z,y,dx,dz,d2,dy:w-y,crest:rail.mode==='rail'?.99:1.153};
    for(let j=Math.floor((Math.min(x,u)-margin)/8);j<=Math.floor((Math.max(x,u)+margin)/8);j++)
     for(let k=Math.floor((Math.min(z,v)-margin)/8);k<=Math.floor((Math.max(z,v)+margin)/8);k++){
      const code=j*2048+k;if(!grid.has(code))grid.set(code,[]);grid.get(code).push(segment)
@@ -19,10 +42,14 @@ export function shorelinePhysics(S,inside,radius){
   }
  }
  const blocks=([x,z],feet,height)=>{
+  if(eastBlocked54(x,z,feet,radius))return true;
+  if(westLobbyBlocks45(S.grade22,x,z,feet,height,radius))return true;
+  if(x> -64&&x< -19&&z> -25&&z<105&&linkBlocked53(x,z,feet,radius))return true;
+  if(plazaBlocks45(x,z,feet,height,radius)||apronBlocks45(x,z,feet,height,radius)||riverBlock45(x,z,feet,radius)||liyuanWet45(x,z,radius+.19)||liyuanBankBlocks45(x,z,feet,height,radius))return true;
   const nearby=grid.get(cell(x,z));if(!nearby)return false;
   for(const r of nearby){
    const t=Math.min(1,Math.max(0,((x-r.x)*r.dx+(z-r.z)*r.dz)/r.d2));
-   const h=r.y+t*r.dy;
+   const h=r.y+t*r.dy-(r.world?S.grade22.at(x,z):0);
    if(feet>h+r.crest||feet+height<h-.02)continue;
    const i=x-r.x-t*r.dx,j=z-r.z-t*r.dz;
    if(i*i+j*j<margin*margin)return true;
@@ -35,6 +62,8 @@ export function shorelinePhysics(S,inside,radius){
  }).sort((a,b)=>b.h-a.h);
  const floor=pt=>{
   let [x,z]=pt;
+  if(S.grade22&&x>=118&&x<=176&&z<0)return Math.max(westLobbyFloor45(S.grade22,x,z),plazaFloor45(S.grade22,x,z));
+  if(S.grade22&&x>=204.2&&x<=250&&z<0)return liyuanStep45(S,x,z);
   for(const f of levels)if(x>=f.x0&&x<=f.x1&&z>=f.z0&&z<=f.z1&&inside(pt,f.parts))return f.h;
   return 0
  };
@@ -52,11 +81,18 @@ export function addShoreline(T,scene,S){
   leaf:new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),
   lite:new T.MeshStandardMaterial({color:0xadcfd3,transparent:true,opacity:.44,roughness:.17,metalness:.19,side:T.FrontSide,depthWrite:false,forceSinglePass:true})
  };
+ liyuanPond45(T,scene,S);
+ addLinkStream53(T,scene,S);
+ addEastReach54(T,scene,S);
+ buildWestLobby45(T,scene,S.grade22);
  islet25(T,S,root);
  const batches=new Map();
  function push(key,g,material,color,x,y,z,w,h,d,angle=0,tilt=0,roll=0){
   if(['sedge','stone','lily'].includes(key)){
    if(x>153&&x<190&&z>143&&z<173)return;
+   // Open the old shoreline at the actual stream mouth. Do this after
+   // randomisation to keep every other lakeside plant and rock stable.
+   if(x> -55.28&&x< -51.80&&z>99.94&&z<102.21&&key!=='lily')return;
    // Water plants are clumps with bare stretches of bank, not a spiked fence.
    if(key==='sedge'){
     const group=Math.sin(.35*x+.14*z)+.76*Math.sin(.19*x-.45*z)+.35*Math.sin(x+z*.9);
@@ -81,7 +117,14 @@ export function addShoreline(T,scene,S){
   push(key,tube,mats.satin,color,(x+u)/2,(y+w)/2+h,(z+v)/2,r,L+.027,r,Math.atan2(u-x,v-z),Math.atan2(l,w-y));
  }
  let bays=0;
- for(const rail of data.rails){
+ for(const rail of stadiumRails45(data.rails)){
+  // Extend the concrete lip under the displaced posts. The front edge
+  // laps the original slab, with the new top 3 mm below the existing one.
+  if(rail.northReturn)for(let i=0;i<10;i++){
+   const [x,z,y]=rail.p[i],[u,v]=rail.p[i+1];
+   box('W02 north rail plinth',0xa4acaa,(x+u)/2+.091,y-.09,(z+v)/2+.036,
+    .47,.174,Math.hypot(u-x,v-z)+.002,Math.atan2(u-x,v-z))
+  }
   const slim=rail.mode==='rail';let prevPole=null;
   for(let k=1;k<rail.p.length;k++){
    const a=rail.p[k-1],b=rail.p[k],len=Math.hypot(b[0]-a[0],b[1]-a[1]);

@@ -1,6 +1,7 @@
+import {drawFlightGuard} from '../../flight-guard.mjs';
 // Three source fragments below are copied from the CURRENT production programme, not remodelled stand-ins.
 import {toWorld}from '../../physics.mjs';import{createLiftSystem}from'../../v8/groups/lift.mjs';import{applyFurnitureRig}from'../network/avatar.mjs';
-export const EXACT_SOURCE={"render.js": "fae16573b697b9b111ab6f2df9e335eab9cf0408851bc3139081525c63544df8", "v9/bridge.mjs:self-rig": "1608d62197ddef0ab41efe67d80808879b7441136aa7fd174905eeaa9c6c55f8"};
+export const EXACT_SOURCE={"flight-guard.mjs": "3dc56a521a9d280cad158bf19cd35da865e5a69b520a9b5f038702be31ca44c4", "v9/bridge.mjs:self-rig": "1608d62197ddef0ab41efe67d80808879b7441136aa7fd174905eeaa9c6c55f8"};
 function createSelfRig(T,scene){
  const group=new T.Group(),body=new T.Group();group.name='V9 本人坐卧预览';group.userData.noCollision=true;group.add(body);scene.add(group);
  const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.83}),skin=mat('#c99d7d'),shirt=mat('#59867b'),accent=mat('#445669'),shoe=mat('#313e43'),parts=[];
@@ -20,8 +21,5 @@ function bar(a,b,lo,hi,w,color){const k=Math.hypot(b[0]-a[0],b[1]-a[1]);if(k<.01
 const P=(v,y,sign)=>[v[0]+nx*sign,y,v[1]+nz*sign];quad(P(a,lo,1),P(b,lo,1),P(b,hi,1),P(a,hi,1),color);quad(P(b,lo,-1),P(a,lo,-1),P(a,hi,-1),P(b,hi,-1),color);quad(P(a,hi,1),P(b,hi,1),P(b,hi,-1),P(a,hi,-1),color);quad(P(a,lo,-1),P(a,lo,1),P(a,hi,1),P(a,hi,-1),color);quad(P(b,lo,1),P(b,lo,-1),P(b,hi,-1),P(b,hi,1),color)}
 function furniture(h){for(const f of h.furn){let {x,z,w,d,H,y,type}=f;const clr=type==='shelf'?0x83938a:0xbc9a77;bar([x-w/2,z],[x+w/2,z],y+H-.1,y+H,d,clr);for(const a of [-1,1])bar([x+a*(w*.37)-.055,z],[x+a*(w*.37)+.055,z],y,y+H-.1,d*.7,0x6b7d76);if(type==='shelf'){bar([x-w/2,z],[x+w/2,z],y+.53,y+.59,d,clr);bar([x-w/2,z],[x+w/2,z],y+1.04,y+1.1,d,clr)}}}
 const show=()=>{const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));ge.setAttribute('color',new T.Float32BufferAttribute(col,3));ge.computeVertexNormals();g.add(new T.Mesh(ge,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.92})));return {group:g,scope}};if(kind==='stairs'){const s=h0.flights[hint.n||0];if(!s)throw Error('没有原生游戏梯段');const h={...h0,flights:[s]};
-for(const s of h.flights){for(let i=0;i<s.steps;i++){const v=(i+.5)/s.steps*s.run-s.run/2,y=s.start+i*s.rise/s.steps;
-bar(toWorld(v,-s.width/2,s),toWorld(v,s.width/2,s),y-.03,y+s.rise/s.steps,s.run/s.steps+.002,0xb9aa91);}
-}
-
-scope='原游戏渲染器生成的单个梯段；仅作美术展示，不关联校园路线';return show()};const f=h0.furn[hint.n||0];if(!f)throw Error('没有原基础家具');furniture({...h0,furn:[f]});scope='已驻留的旧游戏基础家具，使用原场景绘制函数单独成图（不与功能室附加家具相加）';return show()}
+drawFlightGuard(h,quad);
+scope='与场景同源的两跑折返楼梯和休息平台；仅作美术展示，不关联校园路线';return show()};const f=h0.furn[hint.n||0];if(!f)throw Error('没有原基础家具');furniture({...h0,furn:[f]});scope='已驻留的旧游戏基础家具，使用原场景绘制函数单独成图（不与功能室附加家具相加）';return show()}

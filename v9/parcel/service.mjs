@@ -1,3 +1,4 @@
+import {fitParcelRoof45} from '../../parcelRoof45.mjs';
 // V9 additive fictional free parcel counter. No package APIs, payments, account, storage or external calls.
 import {createParcelStation} from './station.mjs';
 const FLOOR=.0445,TOP=3.49,UNDER=3.31;const R=.30;
@@ -35,12 +36,19 @@ export function createParcelService({T,scene,S,mark,base=null,st=null,canInterac
   const materialVariant=(kind==='sign'?'station-sign-canvas-design':m.material.color?.getHexString()??'neutral'),key='v9/parcel/'+kind+'/'+geometryVariant+'/'+materialVariant;
   const a={key,title,category,geometryVariant,materialVariant};m.userData.catalogAsset=a;const old=catalog.get(key);if(old)old.instances++;else catalog.set(key,{...a,instances:1})
  }
+ station.canopy45=fitParcelRoof45(T,S,station);
  let player=st,panel=false,held=false,live=true,view=null,lastKey='',note='';
  function possible(p,q,pad=1.6){const a=local(...p),b=local(...q);return !((Math.min(a[0],b[0])>W/2+pad)||(Math.max(a[0],b[0])< -W/2-pad)||(Math.min(a[1],b[1])>D/2+pad)||(Math.max(a[1],b[1])< -D/2-pad))}
  const onSlab=(p,pad=0)=>{const [x,z]=local(...p);return Math.abs(x)<=W/2+pad&&Math.abs(z)<=D/2+pad};
- function parcelBlocked(p,y=0,h=1.72,r=R){if(!possible(p,p,r+.35))return false;if(station.blocked(p,y,h,r))return true;
+ function atReturn(p,pad){
+  if(!station.canopy45)return false;
+  const [x,z]=local(...p);
+  return Math.abs(x)<W/2+pad&&z>=station.canopy45.edge(x)-pad&&z< -D/2
+ }
+ function parcelBlocked(p,y=0,h=1.72,r=R){if(y<TOP-.001&&y+h>UNDER+.002&&atReturn(p,r*.85))return true;
+  if(!possible(p,p,r+.35))return false;if(station.blocked(p,y,h,r))return true;
   return y<TOP-.001&&y+h>UNDER+.002&&onSlab(p,r*.85)}
- function parcelSupport(p,y){if(!onSlab(p))return -Infinity;return y>=TOP-.245?TOP:FLOOR}
+ function parcelSupport(p,y){if(!onSlab(p))return y>=TOP-.245&&atReturn(p,0)?TOP:-Infinity;return y>=TOP-.245?TOP:FLOOR}
  const countertops=station.colliders.filter(c=>c.type==='取件台');
  function nearest(s=player){
   if(!live||!s||!Number.isFinite(s.x)||!Number.isFinite(s.z)||!Number.isFinite(s.y)||s.y<-.32||s.y>.58)return null;
@@ -66,7 +74,7 @@ export function createParcelService({T,scene,S,mark,base=null,st=null,canInterac
   const blocked=(p,y=0,h=1.72)=>parcelBlocked(p,y,h)||phy.blocked(p,y,h),support=(p,y)=>Math.max(phy.support(p,y),parcelSupport(p,y));
   function move(s,dx,dz,air){
    if(!dx&&!dz)return s;const f=air&&phy.airMove?'airMove':'move',p=[s.x,s.z],q=[s.x+dx,s.z+dz];
-   if(!possible(p,q,1.1)){phy[f](s,dx,dz);return s}
+   if(!possible(p,q,1.1)&&!atReturn(p,1.1)&&!atReturn(q,1.1)){phy[f](s,dx,dz);return s}
    const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.10)),sx=dx/n,sz=dz/n;
    const tryStep=(x,z)=>{if(!x&&!z)return false;const tmp={...s};phy[f](tmp,x,z);if(Math.hypot(tmp.x-s.x,tmp.z-s.z)<.000001)return false;
     const p=[tmp.x,tmp.z],y=air?s.y:Math.max(tmp.y,parcelSupport(p,s.y));if(!air&&y>s.y+.245||parcelBlocked(p,y,s.bodyHeight??1.72))return false;
@@ -88,6 +96,6 @@ export function createParcelService({T,scene,S,mark,base=null,st=null,canInterac
  function trigger(s=player){if(!nearest(s)||!canInteract())return {ok:false};return interact(s,!panel?'view':held?'return':'pickup')}
  function update(s=player,show=true){player=s;if((!show||!nearest(s))&&panel)setPanel(false);paint(s,show)}
  function dispose(){if(!live)return;live=false;setPanel(false);view?.host.remove();view=null;
-  station.group.traverse(obj=>{if(obj.name==='游戏快递站牌'){obj.material?.map?.dispose();obj.material?.dispose()}});station.dispose()}
+  station.group.traverse(obj=>{if(obj.name==='游戏快递站牌'){obj.material?.map?.dispose();obj.material?.dispose()}});station.canopy45?.deck.material.map?.dispose();station.canopy45?.deck.material.dispose();station.canopy45?.roof.material.dispose();station.dispose()}
  return {station,artFit:{scale:fit.scale,derivedFreehand:fit.derived},group:station.group,catalog:[...catalog.values()],phy:base?wrapPhysics(base):null,wrapPhysics,blocked:parcelBlocked,support:parcelSupport,nearest,state,interact,trigger,update,mountUI,dispose};
 }

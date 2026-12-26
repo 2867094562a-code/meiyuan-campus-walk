@@ -1,3 +1,5 @@
+import {buildDormReaders45} from '../dormReaders45.mjs';
+import {racketSpot45} from '../racket45.mjs';
 import {portraitRig} from '../portrait32.mjs';
 import {softContact35} from '../safeLens35.mjs';
 import {publicPortals} from '../entries24.mjs';
@@ -22,13 +24,16 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
  // The object being sat/laid upon is deliberately omitted by the occupancy controller,
  // but moving leaves and unrelated furnishings must remain obstacles. Standing uses the full wrapper.
  const phy={...normal,restBase:rawClear,restForeignBlocked:(p,y,H)=>doors.blocked(p,y,H)||(!indoors.dormTour?.at(p,y)&&(!!parcel?.blocked(p,y,H)||!!exercise?.blocked(p,y,H)))};
- const sys=Object.freeze({doors,entrances,rest,stand,parcel,exercise});let balconyMenu=false,parcelResult='',choicesCache=[],rowActions=[],page=0,choiceToken='',camPlan=null,camId='',yawTween=null;
+ const readers=buildDormReaders45(T,S,scene,base);
+ const sys=Object.freeze({readers,doors,entrances,rest,stand,parcel,exercise});let balconyMenu=false,parcelResult='',choicesCache=[],rowActions=[],page=0,choiceToken='',camPlan=null,camId='',yawTween=null;
  const panel=mountActions(key=>{void trigger(key).catch(e=>{console.error('V9 interaction',e);panel.feedback('互动未完成，请再试一次')})},{ui});
  const currentRoom=()=>indoors.forPlayer?.(st)??indoors.dormTour?.getActive()??indoors.forPoint([st.x,st.z],st.y);
  function syncRoom(){
   const r=currentRoom();if(rec?.group===r?.group&&(r?.id??null)===activeKey){if(r)rec=r;return rec}
   rec=r||null;activeKey=r?.id??null;doors.activate(rec);if(rec?.group)applyInteriorGlass(T,rec.group);
-  if(r){let es=caches.get(r.group);if(!es){es=collectRoomOccupants(T,r);caches.set(r.group,es)}entries=es}
+  if(r){let es=caches.get(r.group);if(!es){es=collectRoomOccupants(T,r);
+   if(r.h?.court45&&r.index===0)es.push(...r.h.court45.reading.places);
+   caches.set(r.group,es)}entries=es}
   else entries=[];
   externalDirty=true;return rec;
  }
@@ -51,14 +56,14 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   const balconyAble=!ex&&!!indoors.dormTour?.enterBalcony&&!st.air&&!st.slideLeft;
   if(balconyMenu&&balconyAble)return [
    {key:'balcony-caption',title:'独立游戏样板 · 不对应真实宿舍楼',disabled:true},
-   {key:'balcony:student-a',hot:'1',title:'男生宿舍阳台 · 方案A'},
-   {key:'balcony:student-b',hot:'2',title:'女生宿舍阳台 · 方案B'},
+   {key:'balcony:student-a',hot:'1',title:'男生 · 独立阳台'},
+   {key:'balcony:student-b',hot:'2',title:'女生 · 两室共阳台'},
    {key:'balcony:teacher',hot:'3',title:'教师公寓阳台'},
    {key:'balcony-menu',hot:'B',title:'收起样板目录'}];
   balconyMenu=false;
   const a=[],pkg=!ex&&parcel?.nearest(st);if(pkg){const q=parcel.state();a.push({key:'parcel',hot:'E',title:q.open?(q.carrying?'归还示范资料包':'领取示范资料包'):'查看校园快递站'});if(q.open)a.push({key:'parcel-close',hot:'Q',title:'关闭取件单'})}
   const dr=indoors.dormTour;
-  const tour=ex?null:dr?.nearest(st,rec);if(tour&&!indoors.lift.near(st)){a.push({key:'exhibit:'+tour.id,hot:'F',title:'参观六人间样板'});if(dr.enterTeacher)a.push({key:'teacher-exhibit',hot:'T',title:'参观教师公寓样板'})}
+  const tour=ex?null:dr?.nearest(st,rec);if(tour&&!indoors.lift.near(st)){a.push({key:'exhibit:'+tour.id,hot:'F',title:tour.home?tour.home.court+' · '+(tour.home.type==='teacher'?'教师公寓':tour.home.type==='student-b'?'两室共阳台':'独立阳台'):'参观六人间样板'});if(dr.enterTeacher&&!tour.home)a.push({key:'teacher-exhibit',hot:'T',title:'参观教师公寓样板'})}
   if(ex){const pp=rec.placement.toLocal(st.x,st.z);if(Math.abs(pp[0])<=1.35&&pp[1]>rec.features.entrance.z-.35)a.push({key:'leave-exhibit',hot:'F',title:'返回展区'})}
   const available=choices(force),token=available.map(e=>e.key).join('|');if(token!==choiceToken){choiceToken=token;page=0}
   const count=Math.ceil(available.length/4);let hasE=!!pkg,ix=0;for(const e of available.slice(page*4,page*4+4)){const verb=e.mode==='bed'?'躺下':'坐下';a.push({key:e.key,title:verb+' · '+(e.label||e.localId),hot:hasE?String(++ix):'E'});hasE=true}
@@ -89,7 +94,8 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   return result;
  }
  function spot(){
-  const v=indoors.dormTour?.getActive();if(v)return {key:'exhibit:'+v.id,title:v.name+' · 虚构体验空间',line:'独立体验样板，不对应真实楼栋'};
+  const sample=racketSpot45(st.x,st.z,st.y);if(sample)return sample;
+  const v=indoors.dormTour?.getActive();if(v)return {key:'exhibit:'+v.id,title:v.name,line:'按组团区分的样板间，尺寸和门牌为游戏拟合'};
   if(parcel){const pos=parcel.station.local(st.x,st.z),within=Math.abs(pos[0])<=parcel.station.width/2+.02&&Math.abs(pos[1])<=parcel.station.depth/2+.02&&st.y>=-.15&&st.y<3.15;
    if(within||parcel.nearest(st)){const ps=parcel.state(),activity=ps.carrying?'已领取：游戏纸样资料包':parcelResult==='return'?'已归还：游戏纸样资料包':ps.open?'取件单：可免费领取示范资料包':'服务台可查看、领取或归还演示资料包';
     return {key:'parcel:'+activity,title:'校园快递站 · 游戏示意',line:activity,open:ps.open,carrying:ps.carrying};}}
@@ -102,7 +108,7 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   const others=isOnline?(nw.status?.().players||[]).filter(q=>q.id!==ns.me&&q.pose).map(q=>q.pose):[];
   const id=rec?rec.id+'/'+(rec.index??0):'';
   if(isOnline&&id)ns.applyDoorRoom(doors,id);
-  doors.step(st,dt,others);entrances.step(st,dt,others,ns);
+  readers?.step(st,dt,others);doors.step(st,dt,others);entrances.step(st,dt,others,ns);
   if(isOnline&&id)ns.observeDoorRoom(doors,id);
  }
  // A04: a skewed entrance opens onto a lateral aisle. Slide past the
@@ -137,7 +143,11 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   s.v9SideStep=false;const hasInput=!!(cmd?.x||cmd?.z||cmd?.jump||cmd?.crouch);const raised=settleIdleFloor(s,phy,{input:hasInput,activeRest:false});
   if(!raised&&!hasInput&&!s.air&&!s.crouched&&!(s.slideLeft>0)&&!(Math.abs(s.vy||0)>.001)){const p=[s.x,s.z],support=phy.support(p,s.y),drop=s.y-support;
    if(Number.isFinite(support)&&drop>.0001&&drop<=.0455&&!phy.blocked(p,support,s.bodyHeight??1.72))s.y=support;}
-  const result=motor(phy,s,alongLeaf(s,cmd,dt),dt);if(s.v9SideStep&&!s.air&&(cmd?.x||cmd?.z))s.action='侧身入排';
+  const result=motor(phy,s,alongLeaf(s,cmd,dt),dt);
+  // A zero-length native move can project a standing avatar through thin
+  // furnishings. Keep the same validated support used on leaving a bench.
+  if(!hasInput&&(rec?.config?.openSides||((rec?.id==='C01'||rec?.id==='A01')&&rec?.index===0)))settleIdleFloor(s,phy);
+  if(s.v9SideStep&&!s.air&&(cmd?.x||cmd?.z))s.action='侧身入排';
   if(rec?.isDormExhibit){const outcome=indoors.dormTour.advance(s,{locked:false});if(outcome?.ok){externalDirty=true;syncRoom()}}return result;
  }
  function draw(cam,playing){
@@ -151,7 +161,7 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   for(const f of rig.feet)f.visible=pose==='lie';for(const f of rig.seatFeet)f.visible=pose==='sit';
   if(cam){const seat=entries.find(e=>e.key===rs.key)??stand.items.find(e=>e.key===rs.key);
    if(!seat){rig.group.visible=false;return}
-   const venue=pose==='sit'&&(['L02','W01'].includes(seat.building)||rec?.spec?.rooms?.[0]?.kind?.startsWith('study-'));
+   const venue=pose==='sit'&&(seat.key.startsWith('L01/0/seat-court-')||['L02','W01'].includes(seat.building)||rec?.spec?.rooms?.[0]?.kind?.startsWith('study-'));
    rig.chest.position.z=venue?-.047:0;rig.head.position.z=venue?-.047:0;
    for(let i=0;i<2;i++){
     const leg=rig.legs[i],arm=rig.arms[i],shoe=rig.seatFeet[i],sh=rig._v9.shins[i],s=i?1:-1;
@@ -191,7 +201,7 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   }
  }
  function inspect(){syncRoom();return {ready:!closed,room:rec?rec.id+'/'+(rec.index??0):null,virtual:!!rec?.isDormExhibit,door:doors.inspect(),rest:rest.state(),roomFurniture:entries.length,standSeats:stand.items.length,standPartial:stand.partial.length,parcel:parcel?.state()??null,exercise:exercise?.inspect?.()??null,sourceUses:indoors.dormTour?.stats()??null,actionKeys:rowActions.map(a=>a.key),selfView:!!(self&&rig?.group.visible&&camPlan?.completeBody),selfComposition:self?camPlan:null,online:!!channel()?.active,authorityReady:!!channel()?.ready}}
- function dispose(){closed=true;panel.dispose();doors.dispose();entrances.dispose();stand.dispose();if(wh.v9StandRoofAt===stand.roofAt)delete wh.v9StandRoofAt;parcel?.dispose?.();exercise?.dispose?.();if(rig){scene.remove(rig.group);rig.group.traverse(o=>{o.geometry?.dispose?.();if(o.isMesh)o.material?.dispose?.()})}}
+ function dispose(){closed=true;readers?.dispose();panel.dispose();doors.dispose();entrances.dispose();stand.dispose();if(wh.v9StandRoofAt===stand.roofAt)delete wh.v9StandRoofAt;parcel?.dispose?.();exercise?.dispose?.();if(rig){scene.remove(rig.group);rig.group.traverse(o=>{o.geometry?.dispose?.();if(o.isMesh)o.material?.dispose?.()})}}
  return {...sys,phy,step,draw,trigger,choices,candidates,syncRoom,spot,inspect,touchDock:()=>panel.touchDock?.()??null,dispose,roomEntries:()=>{syncRoom();return entries.slice()},setSelfVisible(v){camId='';self=!!v&&rest.state().phase==='rest';return self},get selfRig(){return rig}};
 }
 function softVolume(T,w,h,d,r){
@@ -300,7 +310,7 @@ export function planTouchActionDock(view,natural,obstacles){
 function mountActions(invoke,opts={}){
  if(typeof document==='undefined'||opts.ui===false)return {update(){},feedback(){},dispose(){}};
  const root=document.createElement('div'),style=document.createElement('style');root.id='v9-functional-actions';root.hidden=true;root.setAttribute('aria-label','附近可用的校园漫游互动');document.body.appendChild(root);
- const tools=document.getElementById('topActions'),top=tools?document.createElement('button'):null;if(top){top.type='button';top.dataset.v9Action='balcony-menu';top.textContent='阳台样板';top.title='浏览三种虚构阳台样板（B）';top.hidden=true;top.onclick=e=>{e.preventDefault();e.stopPropagation();invoke('balcony-menu')};tools.appendChild(top)}
+ const tools=document.getElementById('topActions'),top=tools?document.createElement('button'):null;if(top){top.type='button';top.dataset.v9Action='balcony-menu';top.textContent='阳台样板';top.title='浏览宿舍阳台样板（B）';top.hidden=true;top.onclick=e=>{e.preventDefault();e.stopPropagation();invoke('balcony-menu')};tools.appendChild(top)}
  style.textContent='[data-v9-action="balcony-menu"][hidden]{display:none!important}#v9-functional-actions{position:fixed;bottom:clamp(78px,12vh,122px);left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;max-width:min(90vw,650px);width:max-content;z-index:27;pointer-events:none;font:13px system-ui,sans-serif;color:#fff}#v9-functional-actions[hidden]{display:none}#v9-functional-actions button,#v9-functional-actions .v9-tip{border:1px solid #91b1a2;border-radius:.65rem;background:#223630ed;color:#fff;padding:.55rem .78rem;min-height:38px;text-align:center}#v9-functional-actions button{pointer-events:auto;cursor:pointer;touch-action:manipulation}#v9-functional-actions .v9-tip{background:#1e302bee;max-width:95%;width:max-content}@media(max-width:680px){#v9-functional-actions{bottom:max(122px,calc(env(safe-area-inset-bottom) + 112px));max-width:86vw;font-size:12px}#v9-functional-actions button{padding:.45rem .6rem;min-height:42px}}';
  document.head.appendChild(style); const nativeIds=['stick','act-run','act-jump','act-crouch'];let dock=null;
  function clearDock(){for(const k of ['left','top','bottom','width','maxHeight','transform','overflowY','pointerEvents','touchAction'])root.style[k]='';dock=null}
@@ -343,7 +353,14 @@ function selectSelfCamera(T,cam,rig,rec,e,phy,doors){
  const head=rig.head.localToWorld(new T.Vector3(0,.01,-.06)),lying=e.mode==='bed',feet=(lying?rig.feet:rig.seatFeet).filter(o=>o&&o.visible).map(o=>o.getWorldPosition(new T.Vector3()));
  if(!feet.length)for(const leg of rig.legs)feet.push(leg.localToWorld(new T.Vector3(0,-.32,0)));
  const torso=rig.chest.getWorldPosition(new T.Vector3()),focus=[head,...feet,torso],testCam=cam.clone();
- const group=rec?.group,inv=group?.matrixWorld.clone().invert(),features=rec?.features??{},bounds=features.bounds,coll=features.colliders??[];
+ // The atrium is behind the public room, outside its old display bounds.
+ // Use the actual staircase and railing meshes for seat-camera occlusion.
+ const court=e.key.startsWith('L01/0/seat-court-')?rec?.h?.court45:null;
+ const group=court?.mesh??rec?.group;
+ group?.updateWorldMatrix(true,false);
+ const inv=group?.matrixWorld.clone().invert();
+ const features=court?{bounds:[-court.half,-court.half,court.half,court.half]}:(rec?.features??{});
+ const bounds=features.bounds,coll=features.colliders??[];
  const local=p=>inv?p.clone().applyMatrix4(inv):p, probes=focus.map(local), headLevel=head.y;
  const areas=Array.isArray(bounds)&&bounds.length===4, publicRoom=rec&&rec.id!=='W02',solid=coll.map(k=>({...k,cos:Math.cos(k.yaw||0),sin:Math.sin(k.yaw||0)}));
  // Axis-aligned slab intersection after transforming into each collider's local frame.

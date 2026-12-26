@@ -1,3 +1,5 @@
+import {infoCourt45} from './infoWings45.mjs';
+import {adminEnd45} from './adminEnd45.mjs';
 import {sections25} from './sections25.mjs';
 // User DJI 0277 03.504 / 08.075, campus gate images 002 / 010 / 014 and Z18.
 // Roof projections and openings are a local, revisable study, not a survey.
@@ -11,7 +13,7 @@ export const cornerTrace25=[
 export const corners25=k=>k==='G03'||k==='G05';
 export function cornerBody25(T,h){
  const west=h.id==='G03',pitch=west?3.93:4.025,main=west?17.33:17.97;
- const {slab,beam,finish,root}=sections25(T,h);
+ const {slab,beam,prism,finish,root}=sections25(T,h);
  const door=h.door,ring=h.ring,ind=door.edge;
  const frac=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
  // Seen from the street: u follows the facade to the right. g is positive towards pavement.
@@ -35,7 +37,13 @@ export function cornerBody25(T,h){
   sheet(.02,L-.02,head,cornice-.136,-.216,.188,front&&!west?light:clay);
   bar(.0,L,cornice-.135,cornice,-.33,.216,lip);
   if(front){
-   sheet(j-open,j+open,2.77,pitch-.19,-.3,.11,light);
+   if(!west){
+    sheet(j-open-.114,j-door.w*.5,-.411,2.64,-.283,.128,light);
+    sheet(j+door.w*.5,j+open+.114,-.411,2.64,-.283,.128,light);
+    sheet(0,.225,-.422,pitch,-.267,.139,light);
+    sheet(L-.225,L,-.422,pitch,-.267,.139,light)
+   }
+   sheet(j-open,j+open,west?2.77:2.64,pitch-.19,-.3,.11,light);
    bar(j-open-.13,j+open+.13,2.88,3.018,.13,.876,lip);
    for(const s of [-1,1]){
     const u=j+s*(open+.126);
@@ -53,7 +61,7 @@ export function cornerBody25(T,h){
     sheet(p,q,upper,hi-.02,-.241,.103,c);
     bar(p,q,base,base+.049,-.112,.206,lip);
     for(let i=0;i<n;i++){
-     const l=a+i*span,r=l+span,L0=l+.12,R0=r-.12;
+     const l=a+i*span,r=l+span,L0=l+(west?.12:.097),R0=r-(west?.12:.097);
      const tone=[0x596e78,0x465c68,0x3c545e,0x4c646e,0x485c64][(i*13+7*f+Math.floor(width))%5];
      pane(L0,R0,base+.05,upper,-.022,tone);
      for(let m=1;m<3;m++){
@@ -127,6 +135,7 @@ export function cornerBody25(T,h){
    if(west)pane(x+.024,x+step-.024,H-3.021,H-.686,-1.21,0x99a6a2);
    bar(x-.025,x+.025,.273,west?H-3.081:H-.595,-.371,-.238,steel);
   }
+  if(!west)bar(L-edge-.037,L-edge+.004,.259,H-.581,-.372,-.217,steel);
   for(const y of [pitch,2*pitch,3*pitch,4*pitch,4.87*pitch]){
    if(y+.22>H-(west?2.75:.5))continue;
    bar(edge,L-edge,y-.16,y+.126,-.23,-.072,steel);
@@ -160,10 +169,9 @@ export function cornerBody25(T,h){
 
  const left=west?8.15:6.45, right=west?5.13:26.04;
  const end=at(u-right);
- arcade(at(left),end,{front:true,interval:west?5.52:7.93});
- if(west)ribs(frontA,at(left),main+.24,11,false,true);
- if(west)ribs(end,frontB,main+.154,7,false,true);
+ if(west)adminEnd45({slab,prism,root},h,ind);
  else{
+  arcade(at(left),end,{front:true,interval:7.93});
   const face=plane(end,frontB);
   face.sheet(.0,face.L,.035,1.26,-.22,.24,stone);
   for(let i=0;i<4;i++){
@@ -185,7 +193,7 @@ export function cornerBody25(T,h){
    const {L,sheet,pane,bar}=plane(ring[(e+1)%ring.length],ring[e]);
    sheet(.017,L-.013,0,12.668,-.17,.01,0x987467);
    for(let i=0;i<3;i++)pane(.2,L-.2,.43+i*pitch,3.6+i*pitch,.046,0x50606a);
-   if(e===3)tier([236.15,308.82],ring[4],main-.81,clay);
+   if(e===3)tier([236.481,316.754],ring[4],main-.81,clay);
    continue
   }
   const a=ring[(e+1)%L],b=ring[e];
@@ -195,38 +203,21 @@ export function cornerBody25(T,h){
    const U=frac(a,b);
    const start=between(a,b,.49);
    arcade(a,start,{style:'brick',interval:5.64,cornice:main-.38});
-   ribs(start,[164.07,328.06],main+.06,15,true);
+   const reveal=between(a,b,(328.06-a[1])/(b[1]-a[1]));
+   ribs(start,reveal,main+.06,15,true);
+   tier(reveal,[164.07,328.06],main+.04,light);
   }else arcade(a,b,{style:'brick',interval:5.83,cornice:main-.47});
  }
  // DJI 0266 00:00.250 and 0277 00:03.504 show the cut back of the
  // right-hand roof and the tall, dark central service volume. No floor labels.
- const roof=west?ring:[
-  ring[0],ring[1],ring[2],[181.2,293.72],[182.35,311.06],[236.15,308.82],ring[4],at(6.52),[171.60,327.61],[164.97,327.73]
- ];
+ if(!west)infoCourt45({root,beam,slab},h);
+ else{
+ const roof=ring;
  slab('roof deck','body',roof,main-.753,main-.493,0x805246,0xaf7364,0x777879);
  for(let e=0;e<roof.length;e++){
   const a=roof[e],b=roof[(e+1)%roof.length],len=frac(a,b);
   beam('parapet coping','metal',between(a,b,.34/len),between(a,b,1-.34/len),main-.491,.462,.225,0xcabbb0,-.372);
  }
- if(!west){
-  const court=[roof[2],roof[3],roof[4],roof[5],[235.32,290.05]];
-  slab('recessed inset slab','body',court,12.416,12.643,0x524d4a,0x605e54);
-  for(let i=0;i<3;i++){
-   const {L,sheet,pane,bar}=plane(court[i],court[i+1]);
-   sheet(.016,L-.019,12.65,13.36,-.23,.03,0x999899);
-   pane(.02,L-.02,13.363,16.76,-.11,0x404748);
-   sheet(.023,L-.03,16.761,main-.765,-.236,.019,0xc8c6bf);
-   const n=Math.max(1,Math.floor(L/2.1));
-   for(let j=0;j<n;j++)bar(L*j/n,L*j/n+.16,13.368,16.757,-.076,.038,0xb5b7ba)
-  }
-  const podium=[[190.07,291],[205.2,290.44],[205.55,299.01],[190.46,299.54]];
-  slab('roof red core','body',podium,12.76,21.29,0x98402e,0xbe7b68);
-  const {L,bar}=plane(podium[3],podium[2]);
-  for(let i=0;i<6;i++)bar(.45+i*(L-.9)/5,.701+i*(L-.9)/5,13.23,21.38,.014,.159,0x58332a);
-  for(let e=0;e<4;e++)beam('roof red core cap','body',between(podium[e],podium[(e+1)%4],.021),between(podium[e],podium[(e+1)%4],.979),21.293,.22,.22,0xccc5b8,-.143);
-  const stack=[[163.06,278.71],[178.31,277.99],[179.11,290.92],[163.72,291.61]];
-  slab('white cap','body',stack,17.84,18.97,0xdfdbd6,0xe0ddda);
-  for(let i=1;i<6;i++)beam('drainage joint','metal',between(stack[0],stack[3],i/6),between(stack[1],stack[2],i/6),18.973,.028,.069,lip);
  }
  // Low rooftop silhouettes seen against the red roof. Dense grille detail stays
  // as a procedural pattern. These neutral blocks carry no service-room information.
@@ -248,7 +239,7 @@ export function cornerBody25(T,h){
   slab('stone footing','body',[A,B,C,D,E,F],-.63,.372,0x746f65,0x949088);
   slab('terracotta roof','body',[A,B,C,D,E,F],h0-.523,h0-.31,clay,0xab6451);
   tier(A,B,h0,red);
-  ribs(B,between(B,C,.21),westH,2);ribs(between(B,C,.21),between(B,C,.76),westH,6,false,true);ribs(between(B,C,.76),C,westH,2);
+  tier(B,between(B,C,.134),westH,red);ribs(between(B,C,.134),between(B,C,.606),westH,6,false,true);tier(between(B,C,.606),C,westH,red);
   lantern(C,D,westH,5,.64);
   ribs(D,between(D,E,.61),h0,10,true);
   tier(between(D,E,.61),E,h0,red);
@@ -260,11 +251,12 @@ export function cornerBody25(T,h){
  }else{
   // Silver blades flank the high red screen visible in the right-hand return.
   const A=cornerTrace25[1][0],B=at(left),C=[171.47,327.73],D=cornerTrace25[1][2];
-  lantern(A,B,eastH,5,.77);
+  tier(A,ring[5],eastH,red);
+  lantern(ring[5],B,eastH,5,.77);
   ribs(D,A,eastH,15);
   tier(B,C,eastH-.116,red);
   tier(C,D,eastH-.13,red);
-  slab('clerestory crown','body',[A,B,C,D],eastH-.28,eastH-.069,clay,0x986b5d);
+  slab('clerestory crown','body',[A,ring[5],B,C,D],eastH-.28,eastH-.069,clay,0x986b5d);
   root.userData.corner25=[...A,eastH]
  }
  const o=finish();o.userData.frontRegistration25={entry:[...door.p],clearWidth:door.w,protected:door.w+.394,levels:4,study:'Z18 / 0277 / 002 010 014'};

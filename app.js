@@ -1,3 +1,6 @@
+import {applyTerraceAO45} from './terraceAO45.mjs';
+import {addRelief45} from './relief45.mjs';
+import {below45} from './libraryBase45.mjs';
 import {return39} from './verge39.mjs';
 import {createPhoto32} from './photo32.mjs';
 import {createBudget32} from './quality32.mjs';
@@ -32,6 +35,7 @@ const finishes=await fetch('./data/v10-details.json');
 if(!finishes.ok)throw Error('铺装平面载入失败');
 S.surfaceInk=await finishes.json();if(S.layout.length!==64)throw Error('场景版本不符');progress(2,'正在准备建筑外观');
 await Promise.all([prepareGrade(S),registerSamples(),prepareGameGlass(),prepareReturns(),prepareAO(),prepareScreen()]);for(const h of S.layout)h.furn=[];progress(3,'正在构建校园');await allowPaint();
+S.grade22.gardenSheet45=S.grade22.sheet;
 const basePhysics=createPhysics(S),r=setup($('world'),S),st=newMotor({x:S.spawn[0],z:S.spawn[1],y:0});let yaw=0,pitch=0,playing=false,started=false,mapping=false,target=null;
 progress(4,'正在准备室内与通行');let network=null,networkLoad=null,chatTyping37=false;
 const allowV9=()=>playing&&!photo?.active&&!mapping&&!opening?.ownsCamera&&!ctrl?.settings?.();
@@ -46,7 +50,8 @@ const indoors=createAllIndoors({T:r.THREE,S,scene:r.scene,renderer:r.renderer,ba
 const v9=createV9Bridge({T:r.THREE,S,scene:r.scene,base:sitePhysics,indoors,st,network:()=>network,parcel,exercise,canInteract:allowV9,getYaw:()=>yaw,setYaw:a=>{yaw=a},onPlaceChange:()=>{if(started)refreshHUD(performance.now(),true)}}),phy=v9.phy;
 progress(5,'正在载入校园导览');
 const routeData=await (await fetch('./modules/route/data.json')).json();
-const guide=createGuide({THREE:r.THREE,scene:r.scene,data:routeData,mount:$('topActions'),info:document.body});
+Object.defineProperty(S,'gardenRoute45',{value:routeData.segments,configurable:true});
+const guide=createGuide({THREE:r.THREE,scene:r.scene,data:routeData,grade:S.grade22,mount:$('topActions'),info:document.body});
 progress(6,'正在载入材质与景观');const cd=()=>ctrl?.reset();
 window.addEventListener('campus-chat-active',e=>{chatTyping37=!!e.detail;ctrl?.reset()});
 const talkEnabled37=()=>started&&!mapping&&!photo?.active&&!opening?.ownsCamera&&!ctrl.settings()&&!Object.values(ctrl.settingsValue().key).includes('KeyT');
@@ -75,11 +80,12 @@ ctrl=createControls({isPlaying:()=>playing&&!chatTyping37&&!photo?.active,pause:
 sky=createAtmosphere({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S});
 const updateLights=campusLights(r.THREE,r.scene,r.cam,S);
 const winter=createIceGame({S,r,st,phy,v9,indoors,playing:()=>playing,yaw:()=>[yaw,pitch],setLook:(x,y)=>{yaw=x;pitch=y}});
-const env={time:'auto',weather:'clear',paused:false,hour:6};
+const env={time:'auto',weather:'clear',season:'summer',paused:false,hour:6};
 try{
  const v=JSON.parse(localStorage.getItem('mzu.environment.v22')||'{}');
  if(['day','night','auto'].includes(v.time))env.time=v.time;
  if(['rain','clear','snow','blizzard'].includes(v.weather))env.weather=v.weather;
+ if(['spring','summer','autumn','winter'].includes(v.season))env.season=v.season;
  env.paused=env.time==='auto'&&v.paused===true;
  if(Number.isFinite(v.hour)&&v.hour>=0&&v.hour<24)env.hour=v.hour
 }catch{}
@@ -114,6 +120,8 @@ $('skyTime').onchange=e=>{
  saveClock43();clockUI43()
 };
 $('skyWeather').onchange=e=>{env.weather=e.target.value;sky.setWeather(env.weather);saveClock43()};
+$('vegSeason').value=env.season;
+$('vegSeason').onchange=e=>{env.season=e.target.value;r.scene.userData.campusLandscape?.setSeason(env.season);saveClock43()};
 clockBtn.onclick=()=>{
  if(env.time!=='auto')return;
  env.paused=!env.paused;if(started)sky.setCyclePaused(env.paused);
@@ -124,7 +132,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveClock43
 
 let finishMaterial=null,finishError=null;
 const materialReady=applyCampusMaterials({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,quality:ctrl.mobile()?'mobile':'desktop'}).then(v=>(finishMaterial=v)).catch(e=>{finishError=String(e);console.error('校园材质加载失败',e);return null});
-const landscapeReady=materialReady.then(()=>applyCampusLandscape({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,quality:ctrl.mobile()?"mobile":"desktop"}));
+const landscapeReady=materialReady.then(()=>applyCampusLandscape({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,environment:env,quality:ctrl.mobile()?"mobile":"desktop"}));
 const edu=createEducation({THREE:r.THREE,scene:r.scene,data:S,renderer:r.renderer,preserveExistingLandmarkExterior:true});
 const eduReady=edu.ready;document.body.classList.add('atlasOpening');
 function landing38(){
@@ -138,31 +146,32 @@ function landing38(){
  if(!basePhysics.blocked([mark.x,z],0,1.72)){st.x=mark.x;st.z=z}
 }
 opening=createOpening({THREE:r.THREE,scene:r.scene,camera:r.cam,renderer:r.renderer,data:S,enterPose:()=>{landing38();return {x:st.x,y:st.y+st.eyeHeight,z:st.z,yaw,pitch}},ready:false,onGuide:openMap,onLink:openRoom,isTouch:()=>ctrl.mobile(),onSettings:()=>ctrl.open(),night:()=>sky.getState().night,onFinish:p=>{yaw=p.yaw;pitch=p.pitch;document.body.classList.remove('atlasOpening');started=true;gameClock44();mapping=false;ui(true);$('enter').textContent='继续步行　↗';r.view(st,yaw,pitch)}});
-$('intro').hidden=true;$('status').textContent='V44 · 外壳与室内回归';
+$('intro').hidden=true;$('status').textContent='V45 · 实景复核';
 document.addEventListener('mousemove',e=>{if(!photo?.active&&!chatTyping37&&playing&&!ctrl.mobile()&&(document.pointerLockElement||e.buttons===1))ctrl.mouseLook(e.movementX,e.movementY)});
 const canvas=$('mc'),ctx=canvas.getContext('2d');let rings=[...S.layout.map(h=>h.ring),...S.land.flatMap(f=>f.parts.map(q=>q.o))],all=rings.flat(),xb=Math.min(...all.map(x=>x[0])),xt=Math.max(...all.map(x=>x[0])),zb=Math.min(...all.map(x=>x[1])),zt=Math.max(...all.map(x=>x[1]));const sc=Math.min((canvas.width-36)/(xt-xb),(canvas.height-36)/(zt-zb)),mp=p=>[18+(p[0]-xb)*sc,18+(p[1]-zb)*sc],line=q=>{q.forEach((v,k)=>{const [x,y]=mp(v);k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath()};
+const guideEntry45=h=>h.id==="W02"?indoors.cells.get(h.id).items[0].placement.entry:h.door.p;
 function map(){ctx.clearRect(0,0,canvas.width,canvas.height);for(const g of S.land){ctx.fillStyle=({lake:'#7cafbb',track:'#c38f79',courts:'#a5b7a5',entrepreneur_zone:'#d58642',vehicle_road:'#8d9a94',pedestrian_plaza:'#d9c79e'})[g.kind]||'#bdc9b6';for(const p of g.parts){ctx.beginPath();line(p.o);p.h.forEach(line);ctx.fill('evenodd')}}
-for(const zone of S.zones||[]){ctx.save();ctx.strokeStyle='#a75d31';ctx.lineWidth=2;ctx.setLineDash([5,4]);for(const pp of zone.parts){ctx.beginPath();line(pp.o);pp.h?.forEach(line);ctx.stroke()}ctx.restore()}for(const h of S.layout){ctx.beginPath();ctx.fillStyle=target===h?'#ba703e':h.v9OutdoorOpenSky?'#a8b997':'#7d8b86';line(h.ring);ctx.fill()}for(const g of S.gates||[]){if(!g.c)continue;const [gx,gy]=mp(g.c);ctx.fillStyle='#164f43';ctx.fillRect(gx-3,gy-3,6,6);ctx.font='bold 11px sans-serif';ctx.fillText(g.n||g.id,gx+6,gy-5)}let [x,y]=mp([st.x,st.z]);ctx.save();ctx.translate(x,y);ctx.rotate(-yaw);ctx.beginPath();ctx.fillStyle='#1c5144';ctx.moveTo(0,-9);ctx.lineTo(-6,7);ctx.lineTo(0,4);ctx.lineTo(6,7);ctx.closePath();ctx.fill();ctx.restore();ctx.font='bold 14px sans-serif';ctx.fillText('N ↑',canvas.width-45,22);}
+for(const zone of S.zones||[]){ctx.save();ctx.strokeStyle='#a75d31';ctx.lineWidth=2;ctx.setLineDash([5,4]);for(const pp of zone.parts){ctx.beginPath();line(pp.o);pp.h?.forEach(line);ctx.stroke()}ctx.restore()}for(const h of S.layout){ctx.beginPath();ctx.fillStyle=target===h?'#ba703e':h.v9OutdoorOpenSky?'#a8b997':'#7d8b86';line(h.ring);ctx.fill()}for(const g of S.gates||[]){if(!g.c)continue;const [gx,gy]=mp(g.c);ctx.fillStyle='#164f43';ctx.fillRect(gx-3,gy-3,6,6);ctx.font='bold 11px sans-serif';ctx.fillText(g.n||g.id,gx+6,gy-5)}if(target?.id==="W02"){const [u,v]=mp(guideEntry45(target));ctx.save();ctx.beginPath();ctx.arc(u,v,4,0,Math.PI*2);ctx.fillStyle="#144739";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.6;ctx.stroke();ctx.restore()}let [x,y]=mp([st.x,st.z]);ctx.save();ctx.translate(x,y);ctx.rotate(-yaw);ctx.beginPath();ctx.fillStyle='#1c5144';ctx.moveTo(0,-9);ctx.lineTo(-6,7);ctx.lineTo(0,4);ctx.lineTo(6,7);ctx.closePath();ctx.fill();ctx.restore();ctx.font='bold 14px sans-serif';ctx.fillText('N ↑',canvas.width-45,22);}
 for(const h of S.layout){let opt=document.createElement('option');opt.value=h.id;opt.textContent=h.id+' · '+h.n;$('dest').append(opt)} $('dest').onchange=e=>{target=S.layout.find(h=>h.id===e.target.value);map()};
 function openMap(){mapping=true;if(document.pointerLockElement)document.exitPointerLock();ui(false);$('map').hidden=false;map();if(!started){document.querySelector('.mxi').inert=true;$('closeMap').focus()}}
 function closeMap(){mapping=false;$('map').hidden=true;if(!started){const panel=document.querySelector('.mxi');panel.inert=false;panel.querySelector('[data-c=guide]').focus();return}if(ctrl.mobile()){play()}else{ui(false);$('enter').focus()}}
 document.addEventListener('keydown',e=>{if(!started&&mapping&&(e.code==='Escape'||e.code==='KeyM')){e.preventDefault();closeMap()}});
 $('mapButton').onclick=openMap;$('closeMap').onclick=closeMap;
 let old=0,elapsed=0,refresh=0,frameCount=0,lastSpecial='';
-function refreshHUD(t,force=false){const sp=v9.spot(),key=sp?.key||'';if(!force&&key===lastSpecial&&t-refresh<=320)return;lastSpecial=key;refresh=t;if(sp){const vn=indoors.dormTour.getActive()?.features?.gameNumber;$('loc').textContent=sp.title+(vn?' · 游戏 '+vn:'');$('near').textContent=sp.line;return}const h=phy.locate([st.x,st.z]),land=h?null:S.land.find(f=>inParts([st.x,st.z],f.parts));$('loc').textContent=indoors.dormTour.getActive()?(indoors.dormTour.getActive().name+' · 虚构体验空间'):h?h.id+' · '+h.n:land?land.name:'校园 · 室外';$('near').textContent= target?('步行指引：'+target.id+'　直线 '+Math.round(Math.hypot(target.door.p[0]-st.x,target.door.p[1]-st.z))+' m'):(h?'公共空间示意 · 第 '+(floorIndexAt(h,st.y)+1)+' 层':'薄绿色门楣标识可步行通过的入口');}
+function refreshHUD(t,force=false){const sp=below45([st.x,st.z],st.y)?{key:'L01-B1',title:'图文信息中心 · 负一层',line:'东侧低广场出入口 · 室内布局示意'}:v9.spot(),key=sp?.key||'';if(!force&&key===lastSpecial&&t-refresh<=320)return;lastSpecial=key;refresh=t;if(sp){const vn=indoors.dormTour.getActive()?.features?.gameNumber;$('loc').textContent=sp.title+(vn?' · 游戏 '+vn:'');$('near').textContent=sp.line;return}const h=phy.locate([st.x,st.z]),land=h?null:S.land.find(f=>inParts([st.x,st.z],f.parts));$('loc').textContent=indoors.dormTour.getActive()?(indoors.dormTour.getActive().name+' · 虚构体验空间'):h?h.id+' · '+h.n:land?land.name:'校园 · 室外';$('near').textContent= target?('步行指引：'+target.id+(target.id==='W02'?' 中央开口':'')+'　直线 '+Math.round(Math.hypot(guideEntry45(target)[0]-st.x,guideEntry45(target)[1]-st.z))+' m'):(h?'公共空间示意 · 第 '+(floorIndexAt(h,st.y)+1)+' 层':'薄绿色门楣标识可步行通过的入口');}
 const budget=createBudget32({r,indoors,ctrl,v9});
 photo=createPhoto32({r,S,st,phy,ctrl,v9,indoors,canOpen:()=>started&&!chatTyping37&&!mapping&&!opening.ownsCamera&&!ctrl.settings(),isPlaying:()=>playing,look:()=>[yaw,pitch],onLeave:(wasPlaying)=>{if(wasPlaying)play();else ui(false);old=0}});
 function sceneBudget(ms){if(playing&&!photo.active)budget.sample(ms)}
 function frame(t){
  if(opening.stage==='menu'){
-  old=t;const menuTick=campusMenuClock44();
+  old=t;const menuTick=!window.__campusQA&&campusMenuClock44();
   if(refreshMenu||menuTick){refreshMenu=false;opening.update(0);sky.update(0,elapsed,st);updateLights(sky.getState(),elapsed);r.render()}
   requestAnimationFrame(frame);return
  }
  if(old)sceneBudget(t-old);const shotDt=old?(t-old)/1000:0;const realDt=old?Math.min(.2,Math.max(0,(t-old)/1000)):0;let dt=Math.min(.05,realDt);old=t;elapsed+=realDt;if(opening.ownsCamera){opening.update(shotDt);}
 if(photo.active){
   guide.setVisible(false);network?.tick(realDt);photo.view(realDt);
-  sky.update(realDt,elapsed,st);indoors.renderIndoor(r.cam,true);
+  sky.update(realDt,elapsed,st);indoors.renderIndoor(r.cam,true,photo.mode==='air');
   v9.draw(r.cam,photo.mode==='self'&&v9.rest.state().phase==='rest');
   budget.step(realDt,photo.mode==='air');updateLights(sky.getState(),elapsed);r.render();frameCount++;requestAnimationFrame(frame);return
 }
@@ -171,8 +180,8 @@ if(started)refreshHUD(t);
 guide.setVisible(started&&!mapping&&!opening.ownsCamera);if(playing)guide.update(st);network?.tick(realDt);sky.update(realDt,elapsed,st);indoors.renderIndoor(r.cam,playing);v9.draw(r.cam,playing);budget.step(realDt,opening.ownsCamera);updateLights(sky.getState(),elapsed);r.render();frameCount++;requestAnimationFrame(frame)}
 let refreshMenu=false;
 addEventListener('resize',()=>{refreshMenu=true});
-for(const key of ['skyTime','skyWeather','quality32','range32'])$(key).addEventListener('change',()=>{refreshMenu=true});
-await Promise.all([eduReady,landscapeReady]);if(finishError)throw Error(finishError);S.grade22.placeStatic();await Promise.all([solarFilm(r.THREE,r.scene,S),sky.prepareMirror()]);
+for(const key of ['skyTime','skyWeather','vegSeason','quality32','range32'])$(key).addEventListener('change',()=>{refreshMenu=true});
+await Promise.all([eduReady,landscapeReady]);if(finishError)throw Error(finishError);await addRelief45(r.THREE,S,r.scene,r.renderer,ctrl.mobile());await applyTerraceAO45(r.THREE,r.scene);S.grade22.placeStatic();await Promise.all([solarFilm(r.THREE,r.scene,S),sky.prepareMirror()]);
 progress(7,'正在绘制首帧');await allowPaint();
 opening.update(0);guide.setVisible(false);campusMenuClock44();sky.update(.016,0,st);
 indoors.renderIndoor(r.cam,false);v9.draw(r.cam,false);updateLights(sky.getState(),0);r.render();

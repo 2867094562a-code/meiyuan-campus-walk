@@ -1,7 +1,16 @@
+import {buildAcademyEast45} from '../../academyEast45.mjs';
+import {buildPublic45} from '../../publicWings45.mjs';
+import {buildSafeWing45} from '../../safeWing45.mjs';
 import {plans} from './plans.js';
 // Independent site-specific roof polygons and local facade skins. All coordinates in existing scene units.
 export function build(T,h){
- const q=plans[h.id];if(!q)throw Error('No teaching reference for '+h.id);const id=h.id,G=new T.Group();G.name='V7_TEACHING_'+id;G.position.set(h.c[0],0,h.c[1]);const W=id.startsWith('W');
+ if(/^A0[678]$/.test(h.id))return buildPublic45(T,h);
+ if(h.id==='W03'||h.id==='W05')return buildSafeWing45(T,h);
+ const src=plans[h.id];
+ if(h.id==='A09'||h.id==='A10')return buildAcademyEast45(T,h,src);
+ // Open the existing roof cutouts to the underside of the second-storey slab.
+ const q=(h.id==='A01'||h.id==='A02')?{...src,f:src.f.map(f=>f.type==='well'?{...f,z1:4.36,color:'#898c83'}:h.id==='A01'&&f.type==='t'?{...f,color:'#af6756'}:f)}:src;
+ if(!q)throw Error('No teaching reference for '+h.id);const id=h.id,G=new T.Group();G.name='V7_TEACHING_'+id;G.position.set(h.c[0],0,h.c[1]);const W=id.startsWith('W');
  const R=h.ring.map(([x,z])=>[x-h.c[0],z-h.c[1]]),N=R.length,ori=Math.sign(R.reduce((s,a,i)=>s+a[0]*R[(i+1)%N][1]-R[(i+1)%N][0]*a[1],0)),pos=[],nor=[],clr=[],cc=new T.Color();let repairs=0;
  function inR(x,z){let c=false;for(let i=0,j=N-1;i<N;j=i++){let a=R[i],b=R[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
  function safe(x,y,z){if(inR(x,z))return [x,y,z];let d=Infinity,o=[x,y,z];for(let i=0;i<N;i++){const a=R[i],b=R[(i+1)%N],u=b[0]-a[0],v=b[1]-a[1],t=Math.min(1,Math.max(0,((x-a[0])*u+(z-a[1])*v)/(u*u+v*v))),xx=a[0]+t*u,zz=a[1]+t*v,dd=(xx-x)**2+(zz-z)**2;if(dd<d){d=dd;o=[xx,y,zz]}}return o}

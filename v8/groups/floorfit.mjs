@@ -46,15 +46,34 @@ export function fitLevel(h,cell,level){
  const land=level>0?h.flights?.[level-1]?.exit:null,orig=p.center,mask2=h.levelMasks?.[level]||mask;
  const gate=level===0?[h.door.p[0]+h.door.n[0],h.door.p[1]+h.door.n[1]]:land;
  const stair=h.stair?rect(frame(...h.stair.c,-h.stair.a),0,0,h.stair.run+1.07,h.stair.width+.58):null;
+ // Leave a 2.8 m vestibule at these 3.2 m entrances, wider than both swinging leaves.
+ // Main includes the entire room and a 0.19 m margin on each side. Keep the original fit checks.
+ const vestibule=level===0&&/^(A0[16]|G0[156]|D2[01])$/.test(h.id)?
+  rect(frame(...h.door.p,Math.atan2(...h.door.n)),0,1.70,2.80,3.60):null;
  function valid(x,z,a,W,D){const F=frame(x,z,a),main=rect(F,0,0,W+.38,D+.38),throat=rect(F,0,D/2+.86,1.58,2.60);
+  if(vestibule&&overlaps(vestibule,main))return null;
   const part=mask.find(g=>inComponent(main.mid,g)&&envelope(g,main)&&envelope(g,throat));if(!part)return null;
   if(!mask2.some(g=>inComponent(main.mid,g)&&envelope(g,main)&&envelope(g,throat)))return null;
   return {F,W,D,main,throat,part,outside:F.toWorld(0,D/2+1.52)};
  }
+ // The V7/W02 central opening is centred on local z=3.9, between two supports.
+ // The generic fit selected the solid north rows and put the approach in a riser.
+ if(h.id==='W02'&&level===0){
+   const W=cell.width,D=cell.depth,a=Math.PI/2,x=h.c[0]+6.69,z=h.c[1]+3.9;
+   const L=valid(x,z,a,W,D);
+   if(!L)throw Error('W02 central apron no longer fits');
+   const F=L.F,entry=F.toWorld(0,D/2),tail=F.toWorld(0,-D*.22);
+   const placement={...p,scale:1,yaw:a,center:[x,z],footprint:L.main.corners,
+     entry,entryLocal:[0,D/2],bounds:[-W/2,-D/2,W/2,D/2],toWorld:F.toWorld,toLocal:F.toLocal,
+     containsWorld(x,z,m=0){const [u,v]=F.toLocal(x,z);return Math.abs(u)<=W/2+.19+m&&Math.abs(v)<=D/2+.19+m},
+     containsApproach(x,z,m=.48){return segdist([x,z],entry,L.outside)<m+.5},
+     qa:{roomPathWorld:[L.outside,entry,tail],endpointWorld:tail,centralApron45:true}};
+   return {...cell,placement,level,Y,adjustedMask:true};
+ }
  // A rear wall near the approach should never be the first thing a player walks into.
  // Rotate only the self-contained ground-floor game room. Preserve its dimensions, stairs,
  // facade coordinate system, every floor above, door sweep, lift clearance and local-space AO.
- if(level===0 && h.door && /^(?:D0[1-4]|D1[458]|N0[1349]|N1[012]|A0[45]|G0[37]|W05)$/.test(h.id)){
+ if(level===0 && h.door && /^(?:D0[1-4]|D1[4568]|N0[1349]|N1[012]|A0[45]|G0[37]|W05)$/.test(h.id)){
    const W=cell.width,D=cell.depth,[X,Z]=h.door.p,[nx,nz]=h.door.n,N=Math.hypot(nx,nz),u=nx/N,v=nz/N;
     const ctrl=localController(h,cell),a=Math.atan2(-u,-v);
     for(const off of [0,.32,-.32,.66,-.66,1.05,-1.05,1.55,-1.55,2,-2,2.5,-2.5,3,-3]){
@@ -76,6 +95,12 @@ export function fitLevel(h,cell,level){
  if(old&&(!land||inComponent(land,old.part)))return {...cell,level,Y};
  const ctrl=localController(h,cell),base=ctrl.base,landings=[level===0?gate:null,level>0&&ctrl.safe?.exit,level>0&&land].filter(xy);
  const spots=[],seen=new Set(),push=(pt)=>{const k=Math.round(pt[0]*10)+'/'+Math.round(pt[1]*10);if(!seen.has(k)&&mask.some(c=>inComponent(pt,c))){seen.add(k);spots.push(pt)}};
+ // The coarse world-space search sends G06 across the existing lift.
+ // Try a facade-relative anchor beside the original front desk first.
+ if(level===0&&/^(A01|G06)$/.test(h.id)){
+  const [x,z]=h.door.n,[a,b]=h.door.p;
+  push([a+z*5.62+x*6.45,b-x*5.62+z*6.45])
+ }
  push(orig);const b=h.bb;for(let z=b[1]+.56;z<b[3];z+=1.25)for(let x=b[0]+.56;x<b[2];x+=1.25)push([x,z]);
  const target=landings[0]||orig,cost=x=>dist(x,orig)+dist(x,target)*.31;spots.sort((a,b)=>cost(a)-cost(b));
  const axes=[p.yaw,p.yaw+Math.PI,p.yaw+Math.PI/2,p.yaw-Math.PI/2];

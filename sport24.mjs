@@ -1,5 +1,11 @@
+import {addPoolFences45} from './poolFences45.mjs';
+import {addPoolLadders45} from './pool-ladder45.mjs';
 // Geometry below is in local meters, estimated from the public outdoor court study.
 // Court color, white lines and water are all evaluated in the base material, no decals.
+// 游泳池_005 shows nine white blocks, aligned with end-wall markers.
+// 运动场所_004 and 018 also show two nine-block rows on the shorter pool.
+// Painted lanes changed between shoots. Keep them aligned with the 018 layout.
+export const swimLanes45=9;
 const paint24=`
 vec2 d24=court24-vec2(-176.12,51.21);
 vec2 p24=mat2(.999654,.026297,-.026297,.999654)*d24;
@@ -13,7 +19,7 @@ if(p24.x < -48. && p24.y < -23.) {
  bool large=p24.y < -53.;
  vec2 t=p24+vec2(70.5,large?79.3:38.7);
  float halfL=large?25.:12.5;
- float spa=25./7.;
+ float spa=25./${swimLanes45}.;
  float lane=mod(t.x+12.5,spa)-.5*spa;
  float border=min(12.5-abs(t.x),halfL-abs(t.y));
  float ripple=sin(t.y*10.2+t.x*3.74+1.7*sin(t.x*6.4))+sin(t.x*7.2+1.67*cos(t.y*3.25));
@@ -61,7 +67,7 @@ float aa24=(1.-smoothstep(.012,.038+w24*.74,line24))*min(1.,.19/(.08+w24));
 diffuseColor.rgb=mix(out24,vec3(.87,.85,.803),aa24);
 `;
 export function courtFinish24(mat){
- mat.customProgramCacheKey=()=>'outdoor-sports-24b';
+ mat.customProgramCacheKey=()=>'outdoor-sports-45';
  mat.onBeforeCompile=s=>{
    s.vertexShader='varying vec2 court24;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncourt24=position.xz;');
    s.fragmentShader='varying vec2 court24;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+paint24)
@@ -101,18 +107,35 @@ export function outdoor24(T,scene,S){
   let b=z+i*(h*.5-.93);put(box,white,x,2.01,b,3.12,.096,.096);
   for(let a of [-1,1])put(box,white,x+a*1.515,1,b,.088,2,.088);
  }
+ addPoolLadders45(T,group,p.pools);
+ const enclosure45=addPoolFences45(T,group,S);
+ const blockTop=new T.BoxGeometry();
  for(let [x,z,w,h] of p.pools){
   for(const a of [-1,1]){
    put(box,0xe6ece2,x+a*(w*.5+.14),.037,z,.28,.083,h+.52);put(box,white,x,.037,z+a*(h*.5+.14),w,.083,.28);
    put(box,0x777876,x+a*(w*.5+.45),.011,z,.186,.033,h+.52);
-   for(let j=0;j<7;j++){let X=x+((j+.5)/7-.5)*w,zz=z+a*(h/2+.56);put(box,grey,X,.203,zz,.453,.402,.51);put(box,blue,X,.432,zz,.58,.065,.615)}
+   for(let j=0;j<swimLanes45;j++){
+    const X=x+((j+.5)/swimLanes45-.5)*w,zz=z+a*(h/2+.56);
+    put(box,0x738186,X,.029,zz,.39,.052,.469);
+    put(box,grey,X,.269,zz,.218,.45,.295);
+    put(blockTop,0xf4f4ea,X,.543,zz-a*.052,.59,.101,.642,a*.066);
+    for(const side of [-1,1])put(cyl,grey,X+side*.107,.271,zz-a*.283,.016,.271,.016,Math.PI*.5);
+    put(box,0x667574,X,.271,zz-a*.419,.248,.036,.036);
+    for(const side of [-1,1])put(cyl,grey,X+side*.107,.316,zz-a*.419,.017,.097,.017);
+    // Blue non-slip insert sits on the sloped top with a white perimeter.
+    put(box,0x5f99bc,X,.596,zz-a*.0485,.56,.006,.612,a*.066);
+    put(box,Y,X,.064,z+a*(h/2+.147),.54,.04,.052);
+   }
   }
-  for(let n=1;n<7;n++)for(let j=0;j<15;j++){
-    let u=x+(n/7-.5)*w,t=z+h*((j+.5)/15-.5);
-    put(cyl,j<2||j>12?orange:(j%2===0?white:blue),u,.051,t,.052,h/15,.052,Math.PI*.5)
+  for(let n=1;n<swimLanes45;n++)for(let j=0;j<32;j++){
+   const u=x+(n/swimLanes45-.5)*w,t=z+h*((j+.5)/32-.5);
+   const line=n<3||n>6?blue:0xe3c649;
+   put(cyl,j<3||j>28?0xc44039:(j%2===0?white:line),u,.051,t,.041,h/32,.041,Math.PI*.5);
   }
  }
- for(const [x,z]of p.poles){
+ for(const pole of p.poles){
+  if(enclosure45.retired.has(pole))continue;
+  const [x,z]=pole;
   put(cyl,grey,x,5.14,z,.094,10.32,.094);put(cyl,0x657479,x,.42,z,.154,.84,.154);
   put(box,grey,x,10.3,z,1.44,.092,.081);
   for(let i of [-1,0,1]){put(box,grey,x+i*.493,10.275,z,.41,.192,.434);put(glow,white,x+i*.493,10.186,z,.37,.033,.405)}
@@ -152,7 +175,7 @@ export function outdoor24(T,scene,S){
   if(g===glow){m.emissive.set(0xfff2cf);m.emissiveIntensity=.023;m.userData.lighting='street'}
   if(g===glass){m.transparent=true;m.opacity=.51;m.depthWrite=false;m.roughness=.23}
   const a=new T.InstancedMesh(g,m,components.length);
-  a.name='场地公共器材 / '+(g===rim?'篮筐':g===glass?'篮板':g===glow?'照明':g.type);
+  a.name='场地公共器材 / '+(g===blockTop?'泳池起跳台':g===rim?'篮筐':g===glass?'篮板':g===glow?'照明':g.type);
   components.forEach(([matrix,color],i)=>{a.setMatrixAt(i,matrix);a.setColorAt(i,color)});
   group.add(a)
  }

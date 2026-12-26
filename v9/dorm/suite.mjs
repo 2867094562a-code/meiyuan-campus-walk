@@ -1,3 +1,4 @@
+import {bedLadder45} from '../../bed-ladder45.mjs';
 import {attachZone34} from '../../volume34.mjs';
 import {floorContact24} from '../../v8/kit/contact24.mjs';
 import {curtainsFor,hangLinen} from './linen.mjs';
@@ -99,7 +100,7 @@ export function buildDormSuite(T,o={}){
    K.box(j*(hw-1.122),H-.082,(B+fr)*.5,.019,.019,fr-B-.372,'#c3c4bc','metal')
   }
  }
- let balconyDeck=null;if(study){balconyDeck=buildBalconyDeck(T,balconyType,{width:W,back:bk,depth:bDepth,height:H,wall:th,washAccess:withSan});g.add(balconyDeck.group);colliders.push(...balconyDeck.colliders);supports.push(...balconyDeck.supports)}else{const rearZ=bk+.075;stone('balcony-kick',0,.12,rearZ,W-2*th,.24,.135,'#b7c0b4');for(let y of [.31,1.10])K.box(0,y,rearZ,W-2*th,.055,.074,C.steel,'metal');let rn=Math.ceil((W-2*th)/.14);
+ let balconyDeck=null;if(o.connectedDeck45){/* A continuous shared deck is installed by the parent. */}else if(study){balconyDeck=buildBalconyDeck(T,balconyType,{width:W,back:bk,depth:bDepth,height:H,wall:th,washAccess:withSan});g.add(balconyDeck.group);colliders.push(...balconyDeck.colliders);supports.push(...balconyDeck.supports)}else{const rearZ=bk+.075;stone('balcony-kick',0,.12,rearZ,W-2*th,.24,.135,'#b7c0b4');for(let y of [.31,1.10])K.box(0,y,rearZ,W-2*th,.055,.074,C.steel,'metal');let rn=Math.ceil((W-2*th)/.14);
  for(let j=0;j<=rn;j++)K.box(-hw+th+j*(W-2*th)/rn,.70,rearZ,.025,.82,.038,C.steel,'metal');block('balcony-guard',0,rearZ,W-2*th,.105,.23,1.135);}
  doorCut('entry',fr-th/2,0,entryWidth,head);if(catalogBal)phase='balcony-divider';doorCut('balcony-divider',B,bx,balWidth,head,true);if(catalogBal)phase='shell';
  addDoor('suite-entry','样板房门',0,fr-th/2,entryWidth,head-.070,'paint',1);
@@ -174,19 +175,9 @@ export function buildDormSuite(T,o={}){
     K.box(.223,1.205,-.431,1.41,.695,.017,'#b58d62');
     mb(bed+'-shelf-side',.923,1.215,-.271,.041,.680,.315,shelf);
     sub=null;
-    // Normal fixed ladder: a distinct top gap and a clear floor interaction target for this particular berth.
-    for(const a of [-1,1]){
-      const axis=gu+a*.192;
-      let last=[axis,1.91,.487];
-      K.rod([axis,.025,.571],last,.023,C.frame,'metal',7);
-      for(let j=1;j<=8;j++){
-       const t=j*Math.PI/8,v=[axis,1.91+.105*Math.sin(t),.399+.088*Math.cos(t)];
-       K.rod(last,v,.023,C.frame,'metal',8);last=v
-      }
-      K.rod(last,[axis,1.696,.311],.023,C.frame,'metal',8)
-    }
-    for(let j=0;j<7;j++){const y=.185+j*.242,v=.572-(y/1.91)*.084;K.rod([gu-.19,y,v],[gu+.19,y,v],.021,C.frame,'metal',7)}
-    const [lx,lz]=P(gu,.54);block(bed+'-ladder',lx,lz,.432,.085,.025,1.91,yaw);
+    // Match the opening in the guard, reaching the bed frame below the mattress.
+    bedLadder45(K,{axis:gu,face:.483,deck:deckBottom+.045});
+    const [lx,lz]=P(gu,.546);block(bed+'-ladder',lx,lz,.424,.118,0,deckBottom+.068,yaw);
   });
   phase=i===1?'study-chair':'unselected';const su=s===-1?.062:-.042,seatP=P(su,STUDENT_SHELL23.chair);chair(ch,...seatP,yaw);
   const clear=Math.min(1.43,hw-th-.528-.042);

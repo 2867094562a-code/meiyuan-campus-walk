@@ -2,7 +2,7 @@
 const TYPES = [
   [/library|L01|图文|图书|阅览/i, '公共阅览区', '实拍参照'],
   [/hall|L02|学术礼堂|报告厅|观演/i, '公共观演区', '实拍参照'],
-  [/gym|W01|体育馆|运动馆/i, '公共运动区', '实拍参照'],
+  [/gym|W01|体育馆|运动馆/i, '篮球主场', '局部实拍'],
   [/canteen|N13|C01|食堂|餐厅/i, '公共用餐区', '类型参照'],
 ];
 const text = v => typeof v === 'string' ? v.trim() : '';
@@ -31,6 +31,7 @@ function describe(room, stage) {
   // Never upgrade an unknown room to a measured or photographic reconstruction.
   let grade = /类型|组团|同类|同型/.test(raw) ? '类型参照' : /非实拍|无实拍|估|游戏|示意/.test(raw) ? '场景示意' : /实拍|照片/.test(raw) ? '实拍参照' : (def?.[2] || '场景示意');
   if(def?.[1] === '公共用餐区') grade='类型参照';
+  if(obj.id==='W01'||obj.kind==='gym')return {part:'体育馆 · 篮球主场',grade:'局部实拍参照',note:'一楼另有乒乓球室。羽毛球馆楼层待核。'};
   const part = short(obj.area || obj.function || obj.purpose,22) || def?.[1] || name || '公共室内';
   const note = typeof stage === 'string' && stage.trim() && !/^[a-z0-9_.-]+$/i.test(stage) ? short(stage,14) : '';
   return {part, grade, note};

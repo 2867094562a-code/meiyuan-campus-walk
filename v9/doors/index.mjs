@@ -121,7 +121,10 @@ export function createDoorSystem(T,scene,opts={}){
    const attempt=(x,z)=>{if(!x&&!z)return false;const test={...st};base[name](test,x,z);if(test.x===st.x&&test.z===st.z)return false;
     let hit=false;for(const l of leaves)if(contact(l,st,test,base))hit=true;
     if(hit)return false;Object.assign(st,test);return true;};
-   for(let i=0;i<n;i++){if(!attempt(ax,az)&&ax&&az){attempt(ax,0);attempt(0,az)}if(name==='move'&&st.air)break}
+   // At a skewed entrance, X/Z retries can slide a head-on push into a hinge.
+   // Keep the full collision test. Only omit sideways retries for near-normal pushes.
+   const axis=opts.pushAxis,straight=axis&&Math.abs(dx*axis[1]-dz*axis[0])<.32*dist;
+   for(let i=0;i<n;i++){if(!attempt(ax,az)&&ax&&az&&!straight){attempt(ax,0);attempt(0,az)}if(name==='move'&&st.air)break}
    return st;
   }
   return {...base,blocked:(p,y,H=BODY)=>base.blocked(p,y,H)||blocked(p,y,H),move:(st,x,z)=>move('move',st,x,z),airMove:(st,x,z)=>move('airMove',st,x,z)};

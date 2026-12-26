@@ -1,5 +1,6 @@
 // L01 • view fit from 0278 12.496 / 0274 27.995, alternate frame 0283 24.992.
 // Original geometric abstraction. Heights, panel counts & details are illustrative.
+import {wovenLibrary45,libraryTerrace45} from '../../libraryScreen45.mjs';
 import {sections26}from '../../sections26.mjs';
 export function build(T,h){
  const {slab,prism,beam,sweep,finish,root}=sections26(T,h),R=h.ring;
@@ -8,7 +9,7 @@ export function build(T,h){
  const rect=(x,z,u,v)=>plan([x,z],[u,z],[u,v],[x,v]);
  const pivot=(i,u,v)=>[[u,v],[v,1-u],[1-u,1-v],[1-v,u]][i];
  const uv=(i,t,d)=>pivot(i,t,1-d/56),edge=(i,t,d)=>P(...uv(i,t,d));
- const roof=(u,v)=>45.196-3.50*(1-u)-4.202*(1-v);
+ const roof=(u,v)=>40.58+.39*u-.16*v+3.78*u*v;
  const low=(u,v)=>5.142+11.564*Math.max(0,1-(1-u)/.359-(1-v)/.336);
  const tY=(i,t)=>roof(...uv(i,t,0)),bY=(i,t)=>low(...uv(i,t,0));
  const line=(i,t0,t1,d,y,y2)=>[edge(i,t0,d),edge(i,t1,d)].map(([x,z],j)=>[x,j?y2:y,z]);
@@ -75,7 +76,7 @@ export function build(T,h){
   box('returnRim','body',a-.003,b-.003,c+.003,d+.003,RY+y+.005,RY+y+.117,0xe7e5de);
   box('returnInset','metal',a+.014,b+.014,c-.014,d-.014,RY+y+.122,RY+y+.16,0x8c8783)
  }
- for(let row of [.089,.151])for(let j=0;j<9;j++)box('lowLouver','metal',row,.276+j*.057,row+.051,.326+j*.057,RY+.018,RY+.88,0x9da4a4,0xaeb3b2);
+ libraryTerrace45({box,RY});
 
  // Deeply recessed curtain wall and daylight visible between cap rails.
  for(let i=0;i<4;i++){
@@ -98,31 +99,12 @@ export function build(T,h){
    if(y<16.9&&i===1)a=.336-(y-t0-cut)*.336/11.564;
    a=Math.max(a,.021);b=Math.min(b,.979);
    if(y<35.68)web(i,a,b,.934,.186,()=>y-.111,()=>y+.121,'body','floorEdge',0x9a9fa0);
-   web(i,Math.max(.014,a===.021?.014:a),Math.min(.986,b===.979?.986:b),.569,.179,()=>y+.081,()=>y+.156,'metal','finBracing',0xb1b6b5)
+   web(i,Math.max(.014,a===.021?.014:a),Math.min(.986,b===.979?.986:b),.569,.179,()=>y+.081,()=>y+.156,'metal','finBracing',0xd9dad6)
   }
   for(let j of [.0,1.27]){
    web(i,.002,.998,.018,.655,t=>cap(t)-j-.208,t=>cap(t)-j-.031,'metal','crownBar',silver);
   }
-  // Three depths keep the sweeping runs separated where their projections cross.
-  const count=56;
-  const template=[0,.05,.10,.19,.24,.32,.392,.45,.51,.595,.668,.721,.79,.852,.918,1];
-  for(let j=0;j<count;j++){
-   let t=(j+.5)/count,phase=(j%4)*1.57+i*.49,group=Math.floor(j/4),key=j%4;
-   let height0=z(t)+.026,height1=cap(t),offset=.033+(j%2)*.268+(group%2)*.01,profile=[],lit=[];
-   const waved=(a,k,off,d,w,y)=>[...line(i,a-w,a+w,off,y,y),...line(i,a-w,a+w,off+d,y,y).reverse()];
-   let traced=i<2&&[2,5,10,13,17,20,24,29,31,35,39,41,46,50,53].includes(j);
-   for(let k=0;k<template.length;k++){
-    let p=template[k],q=2*Math.PI*(p*(1.07+(group%3)*.033)+group*.293+.21*i);
-    let f=Math.sin(q+phase),osc=.51*f+.099*Math.sin(2*q+group-.42);
-    let w=(.19+.123*(1+Math.sin(q*1.017+phase+1.9))+(key===0?.087:0))*.5/56;
-    let a=t+osc/56*(j===0||j===55?.12:1)*Math.min(1,p*17);
-    let y=height0+(height1-height0)*p;
-    profile.push(waved(a,k,offset,.194,w,y));
-    if(traced&&k>=((j*7)%4)&&k<=15-(j%3))lit.push(waved(a-.17*w,k,offset-.046,.032,.079/56,y+.004));
-   }
-   sweep('interlace','metal',profile,j%7===2?0xced1ce:0xe5e5df,0xa5afae);
-   if(lit.length>1)sweep('finLight','filament',lit,0xe6e3da,0xd2cbbd)
-  }
+  wovenLibrary45({i,z,cap,line,sweep,web,t0,RY});
   // Ends of screen, separate return to the backing facade.
   web(i,.0038,.0099,.73,.529,t=>z(t)+.025,t=>cap(t)-.32,'metal','perimeterReturn',0xb8bdc0);
  }
@@ -140,7 +122,7 @@ export function build(T,h){
  ring(.045,.038,.955,.962,.071);ring(.237,.147,.763,.31,.053);
  ink(.446,.31,.554,.354);ink(.181,.354,.819,.413);ink(.45,.413,.55,.458);
  ring(.197,.458,.803,.853,.068);ring(.321,.562,.679,.76,.066);
- root.userData.reconstruction26={type:'perforated skywell, sloping beams',screenHeight:[37.494,45.196],well:[28.62,35.72],finCount:224};
+ root.userData.centralShell45=true;
+ root.userData.reconstruction26={type:'perforated skywell, sloping beams',screenHeight:[40.42,44.59],well:[28.62,35.72],finCount:256};
  return finish()
 }
-

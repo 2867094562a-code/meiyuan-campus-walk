@@ -1,6 +1,42 @@
+import {addWestSlope45,westGrade45} from './westSlope45.mjs';
+import {installLotCars45,drawLotCars45} from './lotCars45.mjs';
+import {drawEastPlinth45} from './eastPlinth45.mjs';
+import {installTwinCourt45,drawTwinCourt45} from './twinCourt45.mjs';
+import {installParking45,drawParking45} from './parkingLots45.mjs';
+import {installRoads45} from './roadUpdate45.mjs';
+import {libraryDatum45,upper45} from './libraryBase45.mjs';
+import {liyuanDatum45} from './liyuanTerrace45.mjs';
 // Y is expressed in metres above the local datum for room logic. One triangular surface
 // supplies the absolute world level to collision, terrain, camera, reflections and light pools.
+import {installDiskRoad45,drawDiskRoad45} from './diskRoad45.mjs';
+import {installLibraryGrounds45} from './libraryGround45.mjs';
+import {installPlum45,drawPlum45} from './plumCourt45.mjs';
+import {installLakeHall45,drawLakeHall45} from './lakeHall45.mjs';
+// Aerial 0119 and 学生社区_002 show a stone-lined watercourse here.
+// Retire only its old estimated terrace. The former aqueduct blocks
+// still identify the collision adapter and must keep their original IDs.
+function clearEastReach54(S){
+ const group=S.terrain22;
+ if(!group?.bands?.some(t=>t.area==='3'))return;
+ const keep=t=>t.area!=='3',beds=group.gardens.filter(g=>!keep(g));
+ S.propBlocks=S.propBlocks.filter(p=>p.role!=='plantedRiser'||!beds.some(({bb:[x,z,u,v]})=>
+  Math.abs(p.x-(x+u)/2)<.001&&Math.abs(p.z-(z+v)/2)<.001));
+ const areas={...group.areas};delete areas['3'];
+ S.terrain22={...group,areas,bands:group.bands.filter(keep),rails:group.rails.filter(keep),gardens:group.gardens.filter(keep)}
+}
 export function bindGrade(S,raw,meta){
+ // Legacy scene.json is shared with the two protected gates. Resolve the
+ // planning placeholder before building navigation, facades or interior cells.
+ const planned=S.layout.find(h=>h.id==='W04');
+ if(planned){
+  const {id,ring,bb,c}=planned;
+  S.westPlot45={id,n:'看台后坡地',kind:'plot',ring,bb,c};
+  S.layout=S.layout.filter(h=>h!==planned)
+ }
+ clearEastReach54(S);
+ installRoads45(S);
+ // The user identified the residential cluster behind the parcel station. Avoid inventing house numbers.
+ for(const h of S.layout||[])if(/^D(19|20|21)$/.test(h.id))h.n='楷苑教师宿舍 · '+h.id;
  const head=new Uint32Array(raw,0,2),num=head[0],nf=head[1];
  if(num!==meta.nodes||nf!==meta.faces||8+12*num+6*nf!==raw.byteLength)throw Error('标高索引不一致');
  const p=new Float32Array(raw,8,num*3),i=new Uint16Array(raw,8+num*12,3*nf);
@@ -31,10 +67,17 @@ export function bindGrade(S,raw,meta){
   for(let j=0;j<list.length;j++)if(fits(list[j],x,z))return previous=list[j];
   return -1;
  }
+ let plum45;
  function at(x,z){
-  const t=find(x,z)*3;return t<0?0:plane[t]*x+plane[t+1]*z+plane[t+2];
+  if(plum45&&x>385&&x<462&&z> -182&&z< -134){const H=plum45.grade(x,z);if(H!==undefined)return H}
+  const t=find(x,z)*3;
+  if(t<0)return 0;
+  const y=plane[t]*x+plane[t+1]*z+plane[t+2];
+  if(x< -492&&x> -562&&z<5&&z> -32)return westGrade45(x,z,y);
+  return libraryDatum45(x,z,liyuanDatum45(x,z,y));
  }
  const pads=Object.fromEntries(Object.entries(meta.pads).map(([id,height])=>[id,height-meta.datum]));
+ if(S.westPlot45)delete pads.W04;
  // Clip the actual TIN, keeping all breaks in slope. The result goes directly
  // to the paving mesh, not to a second height approximation.
  function facets25(x0,z0,x1,z1){
@@ -63,8 +106,16 @@ export function bindGrade(S,raw,meta){
   return result
  }
 
+ pads.L01=upper45;
  const grade={at,pads,find,plane,meta,facets25,world(x,y,z){return y+at(x,z)},relative(x,z){return meta.datum+at(x,z)}};
  Object.defineProperty(S,'grade22',{value:grade,configurable:true,enumerable:false});
+ plum45=installPlum45(S);
+ installLibraryGrounds45(S);
+ installLakeHall45(S);
+ installDiskRoad45(S);
+ installTwinCourt45(S);
+ installParking45(S);
+ installLotCars45(S);
  return grade;
 }
 export async function prepareGrade(S){
@@ -79,7 +130,20 @@ export async function prepareGrade(S){
 }
 // Terrain vertices have been split along all TIN edges. Preserve the original height code
 // separately so material lookups, road paint and groundwater shading are independent of slope.
+import {drawResidenceFences45} from './residenceFence45.mjs';
 export function placeSurface(T,scene,S){
+ if(S.westPlot45){
+  addWestSlope45(T,scene,S);
+  if(S.grade22.gardenSheet45)S.grade22.gardenSheet45=S.grade22.sheet
+ }
+ drawPlum45(T,scene,S);
+ drawResidenceFences45(T,scene,S);
+ drawLakeHall45(T,scene,S);
+ drawDiskRoad45(T,scene,S);
+ drawTwinCourt45(T,scene,S);
+ drawParking45(T,scene,S);
+ drawEastPlinth45(T,scene,S);
+ drawLotCars45(T,scene,S);
  const h=S.grade22,head=new Uint32Array(h.sheet,0,4),cache=new Map();
  let off=16;
  const list=[];
@@ -158,7 +222,10 @@ export function campusDatum(T,scene,S){
  function basis(o,k,j,base){
   if(!['Leaf canopy contact','Pools of light'].includes(o.name))return;
   const n=H.find(k[j+12],k[j+14]);if(n<0)return;
-  let p=3*n;for(let d of [0,8])k[j+d+1]=H.plane[p]*k[j+d]+H.plane[p+1]*k[j+d+2];
+  const X=k[j+12],Z=k[j+14],local=X> -562&&X< -492&&Z> -32&&Z<5;
+  const ax=local?(at(X+.01,Z)-at(X-.01,Z))*50:H.plane[3*n];
+  const az=local?(at(X,Z+.01)-at(X,Z-.01))*50:H.plane[3*n+1];
+  for(const d of [0,8])k[j+d+1]=ax*k[j+d]+az*k[j+d+2];
  }
  function liftInstances(o){
   const a=o.instanceMatrix.array;

@@ -37,6 +37,8 @@ export function applyFacadeGlass(T,root,id){
  else{const opaque=[];for(let i=0;i<m.nt;i++)if(!mask[i])opaque.push(idx(3*i),idx(3*i+1),idx(3*i+2));
  if(m.glass.length){const n=addChild(o,subset(T,old,indices(m.glass)),m.name+' / V9 glass',tint(T,o.material,transmittance,true));n.userData.v9SourceMesh=m.name;meshFlag(n,'external');count.panes++;count.addedDrawCalls++}
  if(m.patch.length){const pos=[],col=[],nor=[],C=old.attributes.color,N=old.attributes.normal;for(let j=0;j<m.patch.length;j+=10){const n=idx(3*m.patch[j]);for(let k=0;k<3;k++){pos.push(m.patch[j+1+k*3],m.patch[j+2+k*3],m.patch[j+3+k*3]);if(C)col.push(C.getX(n),C.getY(n),C.getZ(n));if(N)nor.push(N.getX(n),N.getY(n),N.getZ(n))}}
+  // Clipped surround coordinates were cached separately from the indexed mesh.
+  if(root.userData.windowPatch45)root.userData.windowPatch45(pos,m.patch);
  const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));if(C)ge.setAttribute('color',new T.Float32BufferAttribute(col,3));if(N)ge.setAttribute('normal',new T.Float32BufferAttribute(nor,3));else ge.computeVertexNormals();ge.computeBoundingSphere();const cover=addChild(o,ge,m.name+' / V9 window surrounds',o.material);cover.userData.v9WallPatch=true;cover.userData.v9SourceMesh=m.name;count.addedDrawCalls++}
  o.geometry=subset(T,old,opaque);if(!opaque.length)o.visible=false;
  }

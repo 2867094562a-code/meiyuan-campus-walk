@@ -1,5 +1,6 @@
 // Curved academic forecourt and recessed dining arcade. The centre of the game door
 // is fixed. The same piecewise curve drives the floor, steps and physical queries.
+import {hallSteps45} from './hallSteps45.mjs';
 export function entry27(h){
  const hall=h.id==='L02',dining=h.id==='N13';
  if(!hall&&!dining)return null;
@@ -20,7 +21,9 @@ export function entry27(h){
  const span=ticks.filter(x=>Math.abs(x)<=full+.001);
  const outer=(x,t)=>P(x,arc(x)+t),outerRun=landing+3*pitch;
  const toe=1.35,stop=5.02;
- return {id:h.id,p,n,P,L,height,pitch,landing,start,full,ticks,span,arc,outer,outerRun,toe,stop,hall,dining}
+ const a={id:h.id,p,n,P,L,height,pitch,landing,start,full,ticks,span,arc,outer,outerRun,toe,stop,hall,dining};
+ if(hall)a.returns45=hallSteps45(a);
+ return a
 }
 export function step27(S){
  const decks=S.layout.filter(h=>h.id==='L02'||h.id==='N13').map(h=>entry27(h));
@@ -34,6 +37,10 @@ export function step27(S){
  function surface(p){
   const m=around(p);if(!m)return 0;
   const {a,x,z,v}=m,dx=Math.abs(x);
+  if(a.hall&&dx>a.full){
+   const rise=a.returns45.level(x,z);if(!rise)return 0;
+   return Math.max(0,(S.grade22?.pads?.[a.id]||0)+rise-(S.grade22?.at(...p)||0))
+  }
   if(dx>a.full+.00001||v< -a.outerRun-.00001)return 0;
   let y=a.height;
   if(v< -a.landing)y-=Math.ceil((-a.landing-v)/a.pitch-.000002)*a.height/4;
@@ -47,10 +54,18 @@ export function step27(S){
  function blocks(p,y,H,R){
   if(y>3.8)return false;let m=around(p);if(!m)return false;
   const{x,z,a,v}=m;if(Math.abs(x)<a.start-R)return false;
-  if(Math.abs(v)<R+.132&&Math.abs(x)<a.ticks.at(-1)+.04)return true;
+  if(a.hall&&a.returns45.planter(x,z,y,R))return true;
+  const depth=a.hall&&Math.abs(x)>7.31&&v<0?.418:.132;
+  if(Math.abs(v)<R+depth&&Math.abs(x)<a.ticks.at(-1)+.04)return true;
   return false
  }
- return {decks,surface,blocks}
+ // The old straight footprint crosses the curved stairs. Outside the
+ // glazing keep the real facade collision and omit only that straight edge.
+ function outsideHall(p){
+  const m=around(p);if(!m?.a.hall||m.v>=0||m.v< -2.94)return false;
+  const dx=Math.abs(m.x);return dx>=m.a.start&&dx<=m.a.ticks.at(-1)-.03
+ }
+ return {decks,surface,blocks,outsideHall}
 }
 export function lobby27(h,art){
  const a=entry27(h),{P,L,height:H,pitch,landing,start,full,ticks,span,arc,outer,toe,stop,hall}=a;
@@ -70,7 +85,7 @@ export function lobby27(h,art){
  for(let j=0;j<4;j++){
   let y=H*(1-j/4),far=-landing-pitch*j,near=j?far+pitch:.322;
   continuous('entryTread',span,far,near,-.287+j*.037,y-.031,0x8a8b85,stone);
-  continuous('treadPaver',span,far+.032,near,y-.027,y,0xaaa9a4,j%2?0xb4b3ac:0xbab8b1);
+  continuous('treadPaver',span,far+(hall?.032:.030),near,y-.027,y,0xaaa9a4,j%2?0xb4b3ac:0xbab8b1);
   continuous('treadNosing',span,far,far+.031,y-.029,y+.001,0x9a9a98,0xcbc9c2);
  }
  const t=(p)=>L(p)[1];

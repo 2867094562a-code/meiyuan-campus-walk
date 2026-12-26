@@ -1,4 +1,5 @@
-export function createGuide({THREE:T,scene,data,mount,info}){
+import {ribbon45} from './ribbon45.mjs';
+export function createGuide({THREE:T,scene,data,mount,info,grade}){
  const root=new T.Group();root.name='Public visitor guide • illustrative, metres';scene.add(root);
  let active=false,win=false,stage=0,visible=false,lastText='',lastCheck=null;
  const gates=data.stops.map(s=>[s[2],s[3]]),groups=[];
@@ -6,7 +7,7 @@ export function createGuide({THREE:T,scene,data,mount,info}){
   const strip=new T.Group();root.add(strip);groups.push(strip);
   for(const supported of [true,false]){
    const vv=[];for(let k=0;k<seg.line.length-1;k++){if(seg.known.includes(k)!==supported)continue;const a=seg.line[k],b=seg.line[k+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(!len)continue;const nx=-dz/len*.19,nz=dx/len*.19;
-    for(let t=0;t<len;t+=supported?2.6:3.1){const u=Math.min(len,t+(supported?1.75:.86)),x=a[0]+t*dx/len,z=a[1]+t*dz/len,X=a[0]+u*dx/len,Z=a[1]+u*dz/len;vv.push(x+nx,.032,z+nz,X+nx,.032,Z+nz,X-nx,.032,Z-nz,x+nx,.032,z+nz,X-nx,.032,Z-nz,x-nx,.032,z-nz)}}
+    for(let t=0;t<len;t+=supported?2.6:3.1){const u=Math.min(len,t+(supported?1.75:.86)),x=a[0]+t*dx/len,z=a[1]+t*dz/len,X=a[0]+u*dx/len,Z=a[1]+u*dz/len;ribbon45(vv,grade,x,z,X,Z,nx,nz)}}
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vv,3));geo.computeBoundingSphere();
    const mat=new T.MeshBasicMaterial({color:supported?0x4e8f74:0xa2855b,side:T.DoubleSide,transparent:true,opacity:.86,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});const mesh=new T.Mesh(geo,mat);mesh.userData.noCollision=true;strip.add(mesh);
   }

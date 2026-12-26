@@ -1,3 +1,4 @@
+import {bedLadder45} from '../../bed-ladder45.mjs';
 // Furniture vocabulary: dimensioned public-use props; no external assets, real-world rooms or private inventories.
 import {furnishUnionZone} from '../../v9/dining/liyuan-office.mjs';
 export function dressZone(ctx){
@@ -65,7 +66,28 @@ for(const s of [-1,1])for(const t of [-1,1])rod([s*.17,.414,t*.16],[s*.203,.018,
  function pedestal(xx,zz,ww,dd,hh){rb(xx,hh/2,zz,ww,hh,dd,.055,'#d6d7c6');box(xx,hh-.04,zz,ww+.024,.08,dd+.024,wood);h('pedestal',xx,zz,ww+.024,dd+.024,0,hh)}
  function compactFurniture(tbl,seatOpts={}){table('main-table',x,z,deskW,.68,.765,tbl);chair('visitor-seat',x,z+.84,0,seatOpts.stool?'stool':'chair');if(w>6.1){let dx=.87;chair('second-chair',x+dx,z+.80,0,seatOpts.stool?'stool':'chair')}}
   if(openSides){
- const ww=Math.min(w*.67,2.26),zz=back+Math.min(1.05,D*.22);bench('open-gallery-seat',ctx.asset44==='W02'&&x>0 ? x-.24 : x,zz,ww,.49);
+ const ww=Math.min(w*.67,2.26),zz=back+Math.min(1.05,D*.22);
+ if(ctx.asset44==='W02'&&rawCount===2){
+  // Keep the four game seats. Lay each bench parallel to the passage,
+  // with its seat normals and the three exits pointing into the aisle.
+  const name='open-gallery-seat',dd=.49,bx=side*Math.min(4.01,Math.abs(x)+w/2-.43);
+  const bz=back+ww/2+.53,seatHeight=.485;
+  for(const sign of [-1,0,1])
+   rb(bx+sign*dd/3,.4275,bz,dd/3-.006,.115,ww,.022,wood);
+  for(const sign of [-1,1]){
+   const p=bz+sign*ww*.34;
+   box(bx,.22,p,dd*.8,.39,.12,leg,'metal');
+   box(bx,.031,p,dd*.88,.057,.31,leg,'metal');
+   box(bx,.365,p,dd*.96,.034,.18,leg,'metal')
+  }
+  const colliderId=h(name,bx,bz,dd,ww,0,seatHeight);
+  for(const j of [0,1]){
+   const p=bz+(j?1:-1)*ww*.248;
+   addSeat({id:key(name+'-seat-'+j),colliderId,x:bx,z:p,y:seatHeight,
+    yaw:side*Math.PI/2,floorY:0,label:'长凳',
+    exits:[[bx-side*.72,p],[bx-side*.77,p-.26],[bx-side*.77,p+.26]]})
+  }
+ }else bench('open-gallery-seat',x,zz,ww,.49);
  if(kind==='display'||kind==='fitness'){const xx=x+Math.min(w*.26,1.29),pz=zz+.50;const r=.15;cone(xx,.23,pz,r*.71,r,.45,accent,'metal',10);cone(xx,.52,pz,.09,.041,.13,cream,'matte',8);c('open-marker',xx,pz,r,0,.59)}
  note('敞开式游戏停留区：双向开放、仅立柱和轻遮蔽，配置普通长凳');return items;
  }
@@ -135,8 +157,9 @@ for(const s of [-1,1])for(const t of [-1,1])rod([s*.17,.414,t*.16],[s*.203,.018,
  const ww=Math.min(2.37,maxW),dd=1.02,bz=back+.65;for(const s of [-1,1])for(const t of [-1,1])box(x+s*(ww/2-.046),1.01,bz+t*(dd/2-.048),.075,2.02,.075,leg,'metal');
  box(x,1.63,bz,ww,.13,dd,wood);rb(x,1.75,bz,ww-.12,.13,dd-.07,.075,'#c4ccc0');rb(x+ww*.32,1.85,bz,.49,.109,.66,.09,'#e1e1d1');box(x-ww*.15,1.83,bz,ww*.52,.042,.96,accent);
  box(x,1.97,bz-dd*.47,ww,.052,.043,leg,'metal');box(x-ww*.12,1.96,bz+dd*.47,ww*.70,.056,.048,leg,'metal');box(x,.757,bz+.05,ww-.18,.088,.61,wood);box(x,.398,bz-.18,ww-.20,.62,.052,'#c0beaa');
- const lx=x+ww*.37;for(const s of [-1,1])rod([lx+s*.16,.04,bz+dd*.55],[lx+s*.16,1.72,bz+dd*.50],.023,chrome,'metal',5);for(let j=0;j<6;j++)rod([lx-.16,.23+j*.25,bz+dd*.535],[lx+.16,.23+j*.25,bz+dd*.535],.021,chrome,'metal',5);
- h('loft-bed-desk',x,bz,ww,dd+.13,0,2.05);chair('study-chair',x-.21,bz+.99);sheet(x-.18,.805,bz+.04,.36);note('组合上床下桌、护栏和梯档、枕被及独立书桌椅');break}
+ const lx=x+ww*.365;
+ at(lx,0,bz,0,()=>bedLadder45(K,{axis:0,face:dd*.5,deck:1.63,width:Math.min(.36,ww*.213),reach:.036}));
+ h('loft-bed-desk',x,bz+.036,ww,dd+.15,0,2.05);chair('study-chair',x-.21,bz+.99);sheet(x-.18,.805,bz+.04,.36);note('组合上床下桌、护栏和梯档、枕被及独立书桌椅');break}
   case'commons':{
  board(x,1.94,Math.min(maxW,3.06),.85,'pin');table('common-island',x,z,deskW,.79,.78,'base');for(let j=0;j<3;j++)box(x+(j-1)*.27,.812,z-.11,.20,.056,.18,pageCol[(j+1)%5]);cone(x+.13,.882,z+.09,.061,.068,.19,accent,'matte',10);for(let i=0;i<3;i++)rod([x+.10+i*.026,.88,z+.09],[x+.09+i*.05,1.05,z+.085],.008,pageCol[i],'matte',4);bench('common-bench',x,z+.96,Math.min(2.39,deskW),.48);
  note('活动布告栏、带文具筒的长岛桌和长凳');break}

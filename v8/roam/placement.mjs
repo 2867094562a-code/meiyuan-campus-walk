@@ -2,7 +2,7 @@
 // GAME portal; it does not describe an actual building interior or an on-site route.
 const TYPES={L01:'library',L02:'hall',W01:'gym',C01:'canteen',N13:'canteen'};
 const SPEC={
-  library:{w:15.8,d:11.4,h:4.6,axis:-1.25,endZ:-1.2},
+  library:{w:15.8,d:11.4,h:4.6,axis:-2.03,endZ:-1.2},
   hall:{w:25,d:25,h:9.7,axis:0,endZ:-6.55},
   gym:{w:42,d:33,h:11.5,axis:0,endZ:1.97},
   canteen:{w:18.3,d:13.8,h:5.1,axis:.65,endZ:.95}
@@ -49,7 +49,7 @@ export function planPublicPlacement(h, profile={}){
   if(h.id==='W01')rows.push({gap:36,turn:-28,shift:-3.6,cost:.30});
   // Align the game reading room with the outer doorway. Test the tighter
   // offset against the unmodified artwork, shell, stair and landing limits.
-  if(h.id==='L01')rows.push({gap:2.1,turn:0,shift:.78,cost:.31});
+  if(h.id==='L01')rows.push({gap:2.1,turn:0,shift:0,cost:.31});
   rows.sort((a,b)=>a.cost-b.cost);
   // Human-scale first; no room ever grows to fill an oversized game shell.
   for(const scale of [1,.97,.94])for(const {gap,turn,shift} of rows){

@@ -15,7 +15,7 @@ float quarry25(vec2 x) {
  return mix(mix(r,s,t.x).x,mix(r,s,t.x).y,t.y);
 }
 `;
-export function cutStone25(T,mat,key,mobile){
+export function cutStone25(T,mat,key,mobile,uvShift=''){
  const p=layouts[key];if(!p)return;
  const [X,Y,step,meter]=p;
  const ink=key==='road',clay=key==='rose';
@@ -62,7 +62,7 @@ export function cutStone25(T,mat,key,mobile){
     float blockLuma25=1.+`+(clay?'.238':'.148')+`*panelTint25+.164*largeVein25+.092*finer25-.159*seamDamp25+.13*grainNear25;
     diffuseColor.rgb*=vec3(1.+.046*panelTint25,1.,1.-.072*panelTint25)*blockLuma25;
   `;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',begin+delta+block('map_fragment')+finish);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',begin+delta+uvShift+block('map_fragment')+finish);
   if(!ink){
    for(const k of ['aomap_fragment','metalnessmap_fragment','normal_fragment_maps']){
     sh.fragmentShader=sh.fragmentShader.replace('#include <'+k+'>',block(k))

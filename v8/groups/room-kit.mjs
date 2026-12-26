@@ -1,3 +1,5 @@
+import {fitChairExits45} from '../../chairExit45.mjs';
+import {safeGallery45} from '../../safeGallery45.mjs';
 import {attachZone34} from '../../volume34.mjs';
 import {studyRoom} from './study29.mjs';
 import {fitLight} from '../kit/fixtures.mjs';
@@ -18,6 +20,7 @@ function panelName(T,g,title,x,y,z){
  const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(1.49,.37),new T.MeshBasicMaterial({map:tx,side:T.FrontSide,polygonOffset:true,polygonOffsetFactor:-1}));m.name='概念房名 · '+title;m.position.set(x,y,z);g.add(m)
 }
 export function buildFunctionalFloor(T,o={}){
+ if(o.id==='W03'&&o.level===0&&o.rooms?.length===2&&o.width===12&&o.depth===8&&o.ceilingHeight>=3&&!o.preserveOnly&&!o.noFurniture)return safeGallery45(T,o);
  const W=Math.min(14,o.width==null?11:Number(o.width)),D=Math.min(10,o.depth==null?7.5:Number(o.depth)),H=Math.min(3.09,o.ceilingHeight==null?3.09:Number(o.ceilingHeight)),id=String(o.id||'public'),lvl=o.level??1,seed=hash(id+'|'+lvl+'|'+(o.variant??'')),ax=0;
  if(!Number.isFinite(W)||!Number.isFinite(D)||W<4.58||D<3.98)throw RangeError('functional room requires clear game dimensions of at least 4.6 x 4.0 m');
  const open=o.openSides===true||id.toUpperCase()==='W04',preserve=o.preserveOnly===true,omit=o.noFurniture===true,vacant=id.toUpperCase()==='X03'||preserve||!o.rooms?.length, lowCeiling=H<2.48,compact=W<6.2||D<4.65,oneOnly=W<7.0||D<4.85||compact,raw=vacant?[]:o.rooms.slice(0,oneOnly?1:2),g=new T.Group(),K=meshKit(T,g),{box,rod}=K;
@@ -58,8 +61,24 @@ export function buildFunctionalFloor(T,o={}){
   if(o.signage===true&&!open)panelName(T,g,title,cx,H-.40,back+gauges.shell+.004);
  });
  }
+ // The narrow N07 module has no second room. Put the reading corner along
+ // the free rear wall next to the desk exhibit, clear of its seat exits.
+ if(id==='N07'&&raw.length===1&&o.rooms[1]?.kind==='reading'&&!omit){
+  const room=o.rooms[1],x=hw-1.09,z=back+.402;
+  const tones=['#995950','#d7bd89','#587a77','#6d8396','#b7ab8f','#8e9d91'];
+  for(const dx of [-.742,0,.742])box(x+dx,.532,z,.032,1.034,.339,'#ae845e');
+  for(const y of [.077,.39,.703,1.016])box(x,y,z,1.53,.035,.356,'#c7a981');
+  for(let j=0;j<3;j++)for(let i=0;i<2;i++)for(let k=0;k<12-j;k++){
+   const h=.177+((k+j*3)%7)*.013;
+   box(x+(i-1)*.742+.057+k*.05,.095+.313*j+h/2,z+.028,.047,h,.226,tones[(i+3*k+j+k%5)%6])
+  }
+  hit('r1-reading-shelf',x,z,1.53,.356,0,1.05);
+  portals.push({title:room.title,kind:room.kind,point:[x,z+.93],id:'r1-portal'});
+  details.push({title:room.title,kind:room.kind,feature:room.feature,objects:['共享书架']})
+ }
  K.finish();g.userData={...g.userData,fixtures,kind:'library',actualKind:'functional-floor',openSides:open,noFurniture:omit||vacant,preserveOnly:preserve,compactMode:compact&&!vacant,lowCeiling:lowCeiling&&!vacant,building:id,level:lvl,provisional:!!o.provisional||vacant,ceilingGroup:'V8_ROAM_CEILING',placementProfile:{entranceX:0,openFrontZ:front,endZ:pZ,actualTop:vacant?.01:H},localRoomUses:details,sourceType:'游戏功能概念布置，不代表现实校舍的房号或内部位置'};
+ fitChairExits45(seats,cols);
  const features={kind:'functional',colliders:cols,seats,supports,bounds:[-hw,back,hw,front],entrance:{x:ax,z:front,y:0,forward:[0,-1]},scope:'fictional local floor, no real interior mapping'};
  attachZone34(T,g);
- return {group:g,features,portals,floorArea:W*D,width:W,depth:D,height:vacant?.01:H,lowCeiling:lowCeiling&&!vacant,roles:details,openSides:open,noFurniture:omit||vacant,preserveOnly:preserve,compactMode:compact&&!vacant,deferredRooms:vacant?[]:o.rooms.slice(raw.length).map(r=>r.title),provisional:!!o.provisional||vacant};
+ return {group:g,features,portals,floorArea:W*D,width:W,depth:D,height:vacant?.01:H,lowCeiling:lowCeiling&&!vacant,roles:details,openSides:open,noFurniture:omit||vacant,preserveOnly:preserve,compactMode:compact&&!vacant,deferredRooms:vacant?[]:o.rooms.slice(portals.length).map(r=>r.title),provisional:!!o.provisional||vacant};
 }

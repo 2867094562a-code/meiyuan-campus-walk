@@ -1,4 +1,8 @@
+import {stoneDockLevel45,drawStoneDock45} from './stoneDock45.mjs';
+import {finishLibraryBase45} from './libraryBase45.mjs';
 // Geometric treads and sloped landings. The render mesh and walking queries share the same faces.
+import {finishLibraryGround45,eastSquares45} from './libraryGround45.mjs';
+import {westWalkLevel45,drawWestWalk45} from './academicWalk45.mjs';
 export function stepSurface(S){
  const data=S.terrain22;if(!data||!S.grade22)return ()=>0;
  const rows=data.bands,grid=new Map(),hash=(x,z)=>Math.floor(x/6)*2048+Math.floor(z/6);
@@ -9,6 +13,8 @@ export function stepSurface(S){
   }
  }
  return ([x,z])=>{
+  const dock=stoneDockLevel45(S,x,z);if(dock)return dock;
+  const dry=westWalkLevel45(S,x,z);if(dry)return dry;
   const bin=grid.get(hash(x,z));if(!bin)return 0;
   let y=-Infinity;
   for(const t of bin){
@@ -48,6 +54,7 @@ export function addTerrainSteps(T,scene,S){
  }
  for(let i=0;i<data.bands.length;i++){
   const seg=data.bands[i],[w,n,e,s]=seg.bb,[a,b,y]=seg.plane,fn=(x,z)=>x*a+z*b+y;
+  if(seg.library45){finishLibraryGround45(seg,span,face);continue}
   const brick=seg.area==='3',tint=brick?[0xbcb2a2,0xcbbdad,0xc1b8aa][i%3]:[0xc1c5c5,0xc4c3bd,0xcdcec8][i%3];
   span(w,e,n,s,fn,seg.lo,tint,brick?0x955940:0x9a948f);
   if(seg.kind==='tread'){
@@ -63,6 +70,8 @@ export function addTerrainSteps(T,scene,S){
    for(let q=w+1.54;q<e-.014;q+=1.54)put(trim,q,y+.001,(s+n)*.5,.018,.002,s-n-.03,0,0xaba89e)
   }
  }
+ drawWestWalk45(S,face);
+ if(data.library45){eastSquares45(S.grade22,face);finishLibraryBase45(S,face,put,trim)}
  for(const box of data.gardens){
   const [w,n,e,s]=box.bb,h=box.y+box.ht;
   span(w,e,n,s,()=>h-.07,box.y-.064,0x645542,box.area==='2'?0x915339:0xb6704d);
@@ -75,7 +84,7 @@ export function addTerrainSteps(T,scene,S){
   }
  }
  for(const rail of data.rails){
-  const pts=rail.p,glazed=rail.mode==='glass',h=glazed?1.08:.965;
+  const pts=rail.p,glazed=rail.mode==='glass',h=glazed?1.08:rail.mode==='stair45'?1.12:.965;
   let post=null;
   for(let j=0;j<pts.length-1;j++){
    const a=pts[j],b=pts[j+1],dx=b[0]-a[0],dz=b[1]-a[1],dist=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(dist/1.46));
@@ -94,6 +103,7 @@ export function addTerrainSteps(T,scene,S){
    }
   }
  }
+ drawStoneDock45(S,face);
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));
  g.setAttribute('nominalY',new T.BufferAttribute(new Float32Array(v.length/3),1));g.computeVertexNormals();g.computeBoundingSphere();
