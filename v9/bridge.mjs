@@ -64,7 +64,7 @@ export function createV9Bridge({T,S,scene,base,indoors,st,network=()=>null,parce
   const a=[],pkg=!ex&&parcel?.nearest(st);if(pkg){const q=parcel.state();a.push({key:'parcel',hot:'E',title:q.open?(q.carrying?'归还示范资料包':'领取示范资料包'):'查看校园快递站'});if(q.open)a.push({key:'parcel-close',hot:'Q',title:'关闭取件单'})}
   const dr=indoors.dormTour;
   const tour=ex?null:dr?.nearest(st,rec);if(tour&&!indoors.lift.near(st)){a.push({key:'exhibit:'+tour.id,hot:'F',title:tour.home?tour.home.court+' · '+(tour.home.type==='teacher'?'教师公寓':tour.home.type==='student-b'?'两室共阳台':'独立阳台'):'参观六人间样板'});if(dr.enterTeacher&&!tour.home)a.push({key:'teacher-exhibit',hot:'T',title:'参观教师公寓样板'})}
-  if(ex){const pp=rec.placement.toLocal(st.x,st.z);if(Math.abs(pp[0])<=1.35&&pp[1]>rec.features.entrance.z-.35)a.push({key:'leave-exhibit',hot:'F',title:'返回展区'})}
+  if(ex){const pp=rec.placement.toLocal(st.x,st.z);if((rec.features.roomCenters??[0]).some(cx=>Math.abs(pp[0]-cx)<=1.35)&&pp[1]>rec.features.entrance.z-.35)a.push({key:'leave-exhibit',hot:'F',title:'返回展区'})}
   const available=choices(force),token=available.map(e=>e.key).join('|');if(token!==choiceToken){choiceToken=token;page=0}
   const count=Math.ceil(available.length/4);let hasE=!!pkg,ix=0;for(const e of available.slice(page*4,page*4+4)){const verb=e.mode==='bed'?'躺下':'坐下';a.push({key:e.key,title:verb+' · '+(e.label||e.localId),hot:hasE?String(++ix):'E'});hasE=true}
   if(count>1)a.push({key:'more',hot:'Tab',title:'更多位置 '+(page+1)+'/'+count});if(balconyAble)a.push({key:'balcony-menu',hot:'B',title:'阳台样板',aux:true});

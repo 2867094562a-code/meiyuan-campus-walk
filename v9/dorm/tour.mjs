@@ -18,7 +18,13 @@ export function createDormExhibits({T,scene,st,setYaw=null}){
  const type='六人间类型体验',virtualId=n=>'SIMD'+String(n+1).padStart(3,'0');
  function register(id,index,rooms=[]){const key=id+'/'+index;if(bySource.has(key))return;
   const specs=[];for(let j=0;j<rooms.length;j++)if(rooms[j]?.kind==='dorm'||(residence45(id)?.type==='teacher'&&j===0&&index>0)){
-   const home=residence45(id),n=home?.type==='teacher'?140+4*(Number(id.slice(1))-19)+index:studentCount++,p={home,balconyType:home?.type,kind:home?.type==='teacher'?'teacher':'student',id:virtualId(n),level:index,ordinal:n,gameNumber:roomNumber(index,specs.length+1),sourceKey:key,role:j,label:home?home.court+' · '+BALCONY_STUDIES[home.type].title:type};byId.set(p.id,p);specs.push(p);
+   const home=residence45(id);
+   // Reserve a stable namespace per building. Teacher and free-tour IDs are unchanged.
+   const buildingSlot=(id[0]==='N'?18:0)+Number(id.slice(1))-1;
+   const n=home?.type==='teacher'?140+4*(Number(id.slice(1))-19)+index:
+     home?600+12*buildingSlot+index*2+j:studentCount++;
+   if(byId.has(virtualId(n)))throw Error('Duplicate room marker '+id+' '+index);
+   const p={home,balconyType:home?.type,kind:home?.type==='teacher'?'teacher':'student',id:virtualId(n),level:index,ordinal:n,gameNumber:roomNumber(index,specs.length+1),sourceKey:key,role:j,label:home?home.court+' · '+BALCONY_STUDIES[home.type].title:type};byId.set(p.id,p);specs.push(p);
   }if(specs.length){bySource.set(key,specs);sourceFloors++}
  }
  function prepare(rec){

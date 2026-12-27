@@ -1,3 +1,4 @@
+import {attachZone34} from '../../volume34.mjs';
 import {buildDormSuite,BALCONY_STUDIES} from './suite.mjs';
 import {washWing45} from './washWings45.mjs';
 import {meshKit} from '../../v8/kit/geometry.mjs';
@@ -36,7 +37,7 @@ function extend(a,b,w){
  for(const p of b.portals)a.portals.push({...p,id:prefix+p.id,point:shift(p.point),title:'邻室 '+p.title});
  a.roles.push(...b.roles);
 }
-// Rail-side wash trough, grated channel, end appliance and overhead drying rods.
+// Rail-side wash trough, grated channel and overhead rods. Machines belong downstairs.
 // Spatial references: student residence 005/006, community 004 and film 314 at 113s.
 function terrace(T,f,g,profile,l,r,z,B,H,paired){
  const t=new T.Group(),K=meshKit(T,t),w=r-l,c=(l+r)*.5,depth=B-z;
@@ -64,7 +65,7 @@ function terrace(T,f,g,profile,l,r,z,B,H,paired){
    }
   }
  }
- const span=paired?3.45:2.39,basin=c+(paired?0:-.348),bZ=z+.421,d=.473,silver='#a8b5b7';
+ const span=paired?3.45:2.39,basin=c,bZ=z+.421,d=.473,silver='#a8b5b7';
  const left=basin-span/2,right=basin+span/2;
  box(basin,.58,z+.164,span+.09,.824,.047,'#b2b4b3');
  metal(basin,.706,bZ,span,.02,d,'#869292');
@@ -93,17 +94,6 @@ function terrace(T,f,g,profile,l,r,z,B,H,paired){
  rod([right-.15,.055,bZ],[right-.15,.554,bZ],.033);
  metal(basin,.006,bZ+.212,span+.274,.008,.164,'#3b4241');
  for(let i=0;i<(span+.235)/.036;i++)metal(left-.112+i*.036,.012,bZ+.212,.017,.01,.157,'#848888');
- const units=paired?[left-.417,right+.417]:[right+.438];
- for(const x of units){
-  const q=z+.513;
-  K.rb(x,.455,q,.583,.89,.558,.032,'#d5d9d4');
-  K.rb(x,.916,q,.599,.076,.581,.022,'#9ca4a1');
-  K.rb(x,.958,q-.041,.479,.024,.388,.013,'#55666c');
-  metal(x,.957,q+.211,.487,.024,.059,'#4d5a59');
-  for(let j=0;j<5;j++)box(x-.16+j*.074,.973,q+.211,.041,.008,.023,j===4?'#8bbaad':'#c5cecd');
-  for(const j of [-1,1])box(x+j*.197,.023,q+.14,.072,.046,.084,'#454c4b');
-  block('washer-'+x,x,q,.604,.594,0,.98)
- }
  for(const zz of [z+.82,z+1.36]){
   rod([l+.26,2.56,zz],[r-.26,2.56,zz],.018);
   for(const x of [l+.285,c,r-.285])rod([x,2.56,zz],[x,H-.047,zz],.011)
@@ -123,7 +113,7 @@ function terrace(T,f,g,profile,l,r,z,B,H,paired){
    o.material.roughness=o.material.metalness>.2?.36:.79;
    o.material.emissive.setRGB(.042,.039,.033)
  }});
- return {point:[basin,z+1.24],x:basin,z:bZ,width:span,taps:4,machines:units.length}
+ return {point:[basin,z+1.24],x:basin,z:bZ,width:span,taps:4,machines:0}
 }
 export function studentResidence45(T,o){
  const paired=o.balcony?.type==='student-b',type=paired?'student-b':'student-a';
@@ -146,6 +136,7 @@ export function studentResidence45(T,o){
  f.balcony={...f.balcony,depth,point:[0,back+1.27],shared:paired,fixture,threshold:{height:.0105,clearWidth:profile.doorW}};
  for(const p of a.portals)if(p.kind==='porch')p.point=[p.id.startsWith('neighbour-')?w:0,back+1.27];
  f.scope='按用户确认的宿舍组团和实拍家具制作，进深、门向和单间位置按游戏尺度拟合。';
+ attachZone34(T,g);
  outlook(T,g,o.level??4);
  g.name=profile.title;
  return a

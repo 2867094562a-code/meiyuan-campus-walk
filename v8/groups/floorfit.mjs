@@ -105,6 +105,9 @@ export function fitLevel(h,cell,level){
  const target=landings[0]||orig,cost=x=>dist(x,orig)+dist(x,target)*.31;spots.sort((a,b)=>cost(a)-cost(b));
  const axes=[p.yaw,p.yaw+Math.PI,p.yaw+Math.PI/2,p.yaw-Math.PI/2];
  for(const r of mask.map(x=>x.o)){const ed=r.map((a,i)=>[a,r[(i+1)%r.length]]).sort(([a,b],[c,d])=>dist(c,d)-dist(a,b));for(const [a,b]of ed.slice(0,2)){const t=-Math.atan2(b[1]-a[1],b[0]-a[0]);for(let i=0;i<4;i++){let an=t+i*Math.PI/2;if(!axes.some(v=>Math.cos(v-an)>.999))axes.push(an)}}}
+ // Shift only the virtual D17 top-floor room inward. All slab, lift, stair
+ // exclusion and landing connectivity checks remain in the normal fitter.
+ if(h.id==='D17'&&level===5)spots.unshift([472.376,-197.724]);
  const dims=[[cell.width,cell.depth],[10,6],[8,5.5],[8,5],[7.2,5.2],[6.2,4.8],[5.6,4.4],[4.6,4]].filter(([w,d],i,a)=>w<=cell.width+.001&&d<=cell.depth+.001&&a.findIndex(b=>b[0]===w&&b[1]===d)===i);
  for(const[W,D]of dims)for(const spot of spots)for(const a of axes){const L=valid(...spot,a,W,D);if(!L||(stair&&(overlaps(L.main,stair)||overlaps(L.throat,stair))))continue;
   if(ctrl.safe&&(dist(spot,ctrl.safe.center)<1.8||overlaps(L.main,rect(frame(...ctrl.safe.center,0),0,0,3.85,3.85))))continue;

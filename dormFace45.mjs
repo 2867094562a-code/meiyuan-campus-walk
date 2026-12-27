@@ -1,6 +1,6 @@
 import {pineRows45,pineBands45,pineBase45,pineGuard45,pineRoof45} from './pineRoof45.mjs';
 import {plumCrown45} from './plumCrown45.mjs';
-import {doorReveal45,condenser45,washer45,trough45,masonry45} from './balconyDetails45.mjs';
+import {doorReveal45,condenser45,trough45,masonry45} from './balconyDetails45.mjs';
 import {plumReturns45,plumCorner45,plumGuard45,plumMesh45} from './plumFace45.mjs';
 import {residenceRange45} from './residenceRange45.mjs';
 // South elevations only. DJI_0119 @60 s and DJI_0117 @0/20 s identify the
@@ -175,12 +175,10 @@ export function dormFace45(T,h,root,edges,H,levels,step,cfg){
      doorReveal45(part,center,dw,y,.378,jamb,pale,isTop)
     }
     if(pale){
-     if(k&&selector%3===2)washer45(part,a+.628,y+.307);
      for(const s of [-1,1])if(k&&(selector+s)%4===1&&(s>0||selector%3!==2))condenser45(part,mid+s*(size/2-.67),y+.306,s)
     }else{
      // One shallow metal basin reads through the open steel guard.
      if(selector%3===0)trough45(part,mid,y+.301,Math.min(1.68,size-.672));
-     if(selector%8===1&&selector%3!==0)washer45(part,b-.652,y+.307)
     }
    }else if(!pale&&k%2===0){
     // The end return shows a high condenser in 学生社区_006.

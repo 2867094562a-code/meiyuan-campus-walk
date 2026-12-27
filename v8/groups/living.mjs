@@ -1,6 +1,7 @@
 // V8 RC2 · public living study. All floor programmes below are explicitly fictional game design.
 // Inputs limited to non-identifying furnishings / finishes and the V7 traced exterior family.
 // Exterior numbers are photo readings only. Rooms are fictional and contain no personal records.
+import {studentBuilding,studentFloor} from './student-plan.mjs';
 import {residence45} from '../../residence45.mjs';
 const FURNISHINGS = {
   loft:["dorm","高架床与书桌样间","银灰方管床架、浅木桌面和一扇素色柜门，下部留灰椅","001/002/007"] ,
@@ -44,39 +45,39 @@ const FURNISHINGS = {
   garden:["commons","庭侧交流角","两组矮木座之间留出开口，矮种植槽只放在室内边带",""] ,
 };
 const SCHEDULES = {
-  D01:["共读","松青","books,pair/loft,bay/fold,table/silent,studybed"],
-  D02:["长桌","木棕","refill,bench/twin,quiet/longread,loft/hang,counter"],
-  D03:["期刊","雾蓝","periodical,borrow/loft,table/booth,fold/endbed,silent"],
-  D04:["讨论","赤陶","event,wall/studybed,chess/longread,twin/laund,sofa"],
-  D05:["横廊","暖灰","bench,craft/loft,counter/wash,studybed/quiet,bay"],
-  D06:["共餐","松青","meal,refill/studybed,periodical/fold,quiet/twin,round"],
-  D07:["共享工坊","木棕","repair,pin/loft,books/laund,box/endbed,sofa"],
-  D08:["会客","雾蓝","pair,round/endbed,bay/fold,studybed/meal,quiet"],
-  D09:["棋桌","赤陶","chess,borrow/twin,longread/bench,wash/loft,books"],
-  D10:["晨读","暖灰","bay,refill/loft,circle/hang,studybed/booth,silent"],
-  D11:["拼桌","松青","pin,quiet/endbed,table/periodical,twin/fold,counter"],
-  D12:["长廊","木棕","wall,bench/longread,twin/loft,laund/event,meal"],
-  D13:["静读","雾蓝","silent,borrow/endbed,pair/counter,fold/twin,books"],
-  D14:["展示","赤陶","craft,table/loft,periodical/wash,quiet/studybed,cart"],
-  D15:["斜列交流","雾蓝","round,wall/twin,bay/fold,studybed/sofa,meal"],
-  D16:["连桌","暖灰","counter,bench/loft,pin/longread,wash/endbed,circle"],
-  D17:["集会","松青","event,borrow/twin,books/hang,studybed/cart,booth"],
-  D18:["社区休闲","木棕","sofa,craft/endbed,silent/laund,table/studybed,chess"],
+  D01:["学生寝室","松青",""],
+  D02:["学生寝室","木棕",""],
+  D03:["学生寝室","雾蓝",""],
+  D04:["学生寝室","赤陶",""],
+  D05:["学生寝室","暖灰",""],
+  D06:["学生寝室","松青",""],
+  D07:["学生寝室","木棕",""],
+  D08:["学生寝室","雾蓝",""],
+  D09:["学生寝室","赤陶",""],
+  D10:["学生寝室","暖灰",""],
+  D11:["学生寝室","松青",""],
+  D12:["学生寝室","木棕",""],
+  D13:["学生寝室","雾蓝",""],
+  D14:["学生寝室","赤陶",""],
+  D15:["学生寝室","雾蓝",""],
+  D16:["学生寝室","暖灰",""],
+  D17:["学生寝室","松青",""],
+  D18:["学生寝室","木棕",""],
   D19:["北院","庭绿","edge,garden/circle,books/slat,craft/fold,quiet"],
   D20:["中院","砂岩","slat,wall/table,terrace/walk,wash/bay,garden"],
   D21:["南院","石蓝","terrace,craft/periodical,edge/garden,meal/hang,pair"],
-  N01:["共学","雾蓝","borrow,bay/loft,cart/fold,bench"],
-  N02:["晨间","松青","refill,counter/studybed,silent/laund,sofa"],
-  N03:["双联","暖灰","pair,wall/twin,periodical/box,wash"],
-  N04:["窗带","木棕","bench,books/endbed,bay/fold,booth"],
-  N05:["平台","赤陶","terrace,table/loft,pin/hang,round"],
-  N06:["长桌","雾蓝","longread,event/twin,meal/laund,quiet"],
-  N07:["小聚","暖灰","round,craft/endbed,books/fold,refill"],
-  N08:["凹廊","松青","slat,borrow/studybed,cart/wash,bench"],
-  N09:["读报","木棕","periodical,chess/loft,silent/hang,counter"],
-  N10:["交流","雾蓝","circle,pair/studybed,booth/laund,books"],
-  N11:["作品","赤陶","craft,pin/endbed,quiet/fold,longread"],
-  N12:["边廊","暖灰","edge,refill/twin,table/wash,sofa"],
+  N01:["学生寝室","雾蓝",""],
+  N02:["学生寝室","松青",""],
+  N03:["学生寝室","暖灰",""],
+  N04:["学生寝室","木棕",""],
+  N05:["学生寝室","赤陶",""],
+  N06:["学生寝室","雾蓝",""],
+  N07:["学生寝室","暖灰",""],
+  N08:["学生寝室","松青",""],
+  N09:["学生寝室","木棕",""],
+  N10:["学生寝室","雾蓝",""],
+  N11:["学生寝室","赤陶",""],
+  N12:["学生寝室","暖灰",""],
 };
 const SHELL = {
   D01:["白框分段阳台，东西向长面约14格","03_dormitories/宿舍楼外观与社区/学生社区_002.jpg"],
@@ -124,7 +125,9 @@ function make(id){
   const [theme,palette,list]=SCHEDULES[id], wing=WING(id), [shell,ref]=SHELL[id], sources=new Set([footprint]);
   if(ref)sources.add(ref);
   if(wing===3){sources.add(plan);sources.add(aerial);}
-  const levels=list.split('/').map((pair,i)=>{
+  const student=studentBuilding(id);
+  const levels=student?Array.from({length:id[0]==='D'?4:3},(_,i)=>studentFloor(id,i,MATERIAL[palette])):list.split('/').map((pair,i)=>{
+
     const rooms=pair.split(',').map(key=>{
       const [kind,title,feature,photos]=FURNISHINGS[key];
       const evidence=photos?photos.split('/').map(inside):[];
@@ -133,11 +136,12 @@ function make(id){
     });
     return {name:'游戏 '+(i+1)+' 层 · '+rooms.map(r=>ZONE[r.kind]).join('与'),rooms};
   });
+  if(student)for(const lev of levels)for(const room of lev.rooms)for(const src of room.evidence)sources.add(src);
   const grade=wing===2?'轮廓推估':'类型参照';
   const formText=wing===2?'屋面示意；'+shell+'。':'V7 外观候选的组团窗面参照，不等于室内窗位实测：'+shell.replace(/[。；;]$/,'')+'。';
   const estimate=wing===2?'用户确认快递站后为楷苑教师宿舍。对应楼号、房间设置、楼层分配和家具均为游戏拟合。':'游戏层数来自现有场景，不是实测。宿舍资料仅说明床桌、柜、洗衣等物件的外观类型，不对应本栋、具体楼层或住户；楼层功能和家具组合均为游戏设计。';
   const place=residence45[id];if(place)sources.add(place.source);
-  return {id,name:(place?place.title+' · 游戏样板':NAMES[wing])+' · '+id,designTheme:theme,grade,facade:formText,estimate,accent:COLORS[palette],evidence:[...sources],levels};
+  return {id,name:(place?place.title+' · 游戏样板':NAMES[wing])+' · '+id,designTheme:student?'学生寝室':theme,grade,facade:formText,estimate:student?'学生宿舍一楼仅一间洗衣吹风室。上层为寝室，房门、床位与楼层布局为游戏示意。':estimate,accent:COLORS[palette],evidence:[...sources],levels};
 }
 export const profiles=Object.fromEntries(Object.keys(SCHEDULES).map(id=>[id,make(id)]));
 // Pure audit for build/test; no DOM, renderer, file I/O or mutation of campus data.
@@ -145,12 +149,16 @@ export function auditLivingProfiles(){
   let floors=0,rooms=0;const ids=Object.keys(profiles),issues=[], seen=new Set(), kinds=new Set();
   for(const id of ids){const p=profiles[id],schedule=[],expected=id.startsWith('D')?4:3;
     if(p.levels.length!==expected||!p.estimate||!p.facade||!p.evidence.length)issues.push(id+': 配置不完整');
-    p.levels.forEach((lev,i)=>{floors++; if(lev.rooms.length!==2)issues.push(id+': '+(i+1)+'层区域数');
+    p.levels.forEach((lev,i)=>{floors++; if(lev.rooms.length!==(id==='N07'?1:2))issues.push(id+': '+(i+1)+'层区域数');
       for(const room of lev.rooms){rooms++;kinds.add(room.kind);schedule.push(room.variant);if(!room.title||!room.feature||!room.kind||!room.finish)issues.push(id+': 家具数据缺失');}
     });
+    if(studentBuilding(id)){
+      const list=p.levels.flatMap(l=>l.rooms);
+      if(list.filter(r=>r.kind==='laundry').length!==1||p.levels[0].rooms[0].kind!=='laundry'||list.slice(1).some(r=>r.kind!=='dorm'))issues.push(id+' 生活用房分配有误');
+    }
     if(seen.has(schedule.join('/')))issues.push(id+': 逐层组合整栋重复');seen.add(schedule.join('/'));
     if(WING(id)===2&&(p.grade!=='轮廓推估'||p.levels.some(l=>l.rooms.some(r=>r.kind==='dorm'))))issues.push(id+': 白顶组团误归寝室');
   }
-  if(ids.length!==33||floors!==120||rooms!==240)issues.push('33 栋 / 120 层 / 240 区数量不符');
+  if(ids.length!==33||floors!==120||rooms!==237)issues.push('33 栋 / 120 层 / 237 区数量不符');
   return {buildings:ids.length,levels:floors,rooms,distinctSchedules:seen.size,roomKinds:[...kinds].sort(),issues};
 }

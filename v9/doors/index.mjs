@@ -45,10 +45,10 @@ function decode(ds){
 }
 export function createDoorSystem(T,scene,opts={}){
  const art=makeDoorArt(T),radius=clamp(opts.radius??DEFAULT_R,.18,.52),holdTime=clamp(opts.holdTime??.75,.15,4);
- const leaves=[],memory=new Map(),seqs=new Map();let root=null,room='',clock=0,seq=0;
+ const leaves=[],memory=new Map(),seqs=new Map();let dormAxes=null;let root=null,room='',clock=0,seq=0;
  const stock={pushes:0,antiPinch:0,stalls:0,wrongWay:0,solidStops:0};
  function save(){if(!room)return;memory.set(room,{time:clock,rows:leaves.map(s=>[s.id,s.a,s.goal,s.rem,s.open])});if(memory.size>48)memory.delete(memory.keys().next().value)}
- function detach(){for(const l of leaves){if(l.custom){l.node.rotation.y=-l.phi;l.node.updateMatrix()}else art.release(l.node)}leaves.length=0;root=null;room=''}
+ function detach(){for(const l of leaves){if(l.custom){l.node.rotation.y=-l.phi;l.node.updateMatrix()}else art.release(l.node)}leaves.length=0;root=null;room='';dormAxes=null}
  function pose(l){l.node.rotation.y=-(l.phi+l.a);l.node.updateMatrix();const t=l.phiw+l.a;l.c=Math.cos(t);l.s=Math.sin(t)}
  function activate(rec,custom){
   const key=rec&&String(rec.id??'room')+'/'+String(rec.index??rec.level??0);
@@ -58,6 +58,9 @@ export function createDoorSystem(T,scene,opts={}){
   root.updateWorldMatrix(true,false);const e=root.matrixWorld.elements,sx=Math.hypot(e[0],e[2]),sz=Math.hypot(e[8],e[10]),sy=e[5];
   // Game room floors translate, rotate about Y and can uniformly shrink. Reject shear/skew.
   if(sx<.1||sy<.1||Math.abs(sx-sz)>1e-5||Math.abs(e[0]*e[8]+e[2]*e[10])>1e-5||e[0]*e[10]-e[2]*e[8]<=0||[1,4,6,9].some(i=>Math.abs(e[i])>1e-5))return 0;
+  // Preserve the local direction when pushing a rotated student door.
+  // World-axis retries can otherwise deflect a centred approach into the jamb.
+  if(rec.features?.studentDoorAxes)dormAxes=[e[0]/sx,e[2]/sx];
   for(const d of ds){
    const [px,py,pz]=d.p,wx=e[0]*px+e[8]*pz+e[12],wz=e[2]*px+e[10]*pz+e[14],lo=e[5]*py+e[13];
    const v=[Math.cos(d.phi),Math.sin(d.phi)],phiw=Math.atan2(e[2]*v[0]+e[10]*v[1],e[0]*v[0]+e[8]*v[1]);
@@ -123,7 +126,8 @@ export function createDoorSystem(T,scene,opts={}){
     if(hit)return false;Object.assign(st,test);return true;};
    // At a skewed entrance, X/Z retries can slide a head-on push into a hinge.
    // Keep the full collision test. Only omit sideways retries for near-normal pushes.
-   const axis=opts.pushAxis,straight=axis&&Math.abs(dx*axis[1]-dz*axis[0])<.32*dist;
+   const axis=opts.pushAxis,straight=axis&&Math.abs(dx*axis[1]-dz*axis[0])<.32*dist||
+    dormAxes&&Math.min(Math.abs(dx*dormAxes[0]+dz*dormAxes[1]),Math.abs(dx*dormAxes[1]-dz*dormAxes[0]))<.32*dist;
    for(let i=0;i<n;i++){if(!attempt(ax,az)&&ax&&az&&!straight){attempt(ax,0);attempt(0,az)}if(name==='move'&&st.air)break}
    return st;
   }

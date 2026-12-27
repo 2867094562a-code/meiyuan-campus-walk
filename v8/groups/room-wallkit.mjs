@@ -4,7 +4,7 @@
 export function wallGauges(rooms=[]){
  const wet=rooms.some(r=>['laundry','service'].includes(r?.kind));
  return {shell:wet?.180:.160,part:wet?.160:.140,glass:.012,frame:wet?.082:.070,
-   corridor:1.80,exteriorDoor:2.14,crossDoor:1.80};
+   corridor:1.80,exteriorDoor:2.14,crossDoor:rooms[0]?.studentRoom?1.20:1.80};
 }
 export function addVolumeWalls(T,g,{W,D,H,raw,front,back,hw,pZ,acc,hit}){
  const pub=raw[0]?.kind?.startsWith('study-'),info=pub&&['study-info','study-social'].includes(raw[0].kind);
@@ -49,6 +49,17 @@ export function addVolumeWalls(T,g,{W,D,H,raw,front,back,hw,pZ,acc,hit}){
    place('info-bay-'+i,'x',back+t/2,lo,stop,0,H,t,'#eeeee9');
    windowRun('info-pane-'+i,'x',back+t/2,stop,lo+bay,t,.36,H-.257,'#d9dedc','#eeeee9')
   }
+ }else if(raw[0]?.studentRoom){
+   const part=raw.length===1?0:G.corridor/2+pt;
+   if(part)place('wall/back-spine','x',back+t/2,-part,part,0,H,t,'#edece2');
+   for(let i=0;i<raw.length;i++){
+    const l=part&&i===1?part:-hw,r=part&&!i?-part:hw,u=(l+r)/2;
+    if(raw[i].kind==='laundry'){place('wall/plant-rear','x',back+t/2,l,r,0,H,t,'#e9ebe7');continue}
+    const half=raw.length===1?.961:.64;
+    place('wall/back-left-'+i,'x',back+t/2,l,u-half,0,H,t,'#edece2');
+    place('wall/back-right-'+i,'x',back+t/2,u+half,r,0,H,t,'#edece2');
+    windowRun('wall/bedroom-rear-'+i,'x',back+t/2,u-half,u+half,t,.80,H-.428,'#ecebe0','#e8e8dc');
+   }
  }else place('wall/rear-body','x',back+t/2,-hw,hw,0,H,t,pub?'#eeeee9':'#dedfd3');
  // Front/rear span the full width; perpendicular walls meet on their inner faces.
  for(const s of [-1,1]){
@@ -59,8 +70,15 @@ export function addVolumeWalls(T,g,{W,D,H,raw,front,back,hw,pZ,acc,hit}){
  closedDoor('wall/front-door','x',front-t/2,-fd,fd,t,clear);
  if(raw.length===2){for(const s of [-1,1]){
    const n=s*(G.corridor/2+pt/2),lo=pZ-G.crossDoor/2,hi=pZ+G.crossDoor/2;
-   windowRun('wall/inner-'+s+'-back','z',n,back+t,lo,pt,1.03,H-.31,'#dedfd2','#e1e2d8');
-   windowRun('wall/inner-'+s+'-front','z',n,hi,front-t,pt,1.03,H-.31,'#dedfd2','#e1e2d8');
+   if(raw[0]?.studentRoom){
+    // Bedroom corridor walls retain full-depth returns beside the passage.
+    for(const [key,u,v] of [['back',back+t,lo],['front',hi,front-t]]){
+     place('wall/inner-'+s+'-'+key,'z',n,u,v,0,H,pt,'#e4e5dc');
+    }
+   }else{
+    windowRun('wall/inner-'+s+'-back','z',n,back+t,lo,pt,1.03,H-.31,'#dedfd2','#e1e2d8');
+    windowRun('wall/inner-'+s+'-front','z',n,hi,front-t,pt,1.03,H-.31,'#dedfd2','#e1e2d8');
+   }
    closedDoor('wall/cross-door-'+s,'z',n,lo,hi,pt,Math.min(2.20,H-.11));
  }}
  const panels=new T.Group();panels.name='V8 | 实体墙、深窗台和嵌框玻璃';g.add(panels);

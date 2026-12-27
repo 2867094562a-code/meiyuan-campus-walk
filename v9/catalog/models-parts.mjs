@@ -16,8 +16,22 @@ export async function makeExteriorProvider(read){const map=new Map(['L01','L02',
 export function disposeGroup(g){const geos=new Set(),mats=new Set();g?.traverse?.(m=>{if(!m.isMesh)return;if(m.geometry)geos.add(m.geometry);for(const a of Array.isArray(m.material)?m.material:[m.material])if(a)mats.add(a)});for(const v of geos)v.dispose();for(const m of mats){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose()}}
 export const readSiteJSON=async k=>{if(!/^[a-zA-Z0-9_/.\-]+$/.test(k)||k.includes('..'))throw Error('清单引用非法');let r=await fetch(new URL('../../'+k,import.meta.url));if(!r.ok)throw Error('无法读取 '+k);return r.json()};
 export async function createCaptureSource(){const {wrapCatalogGlass}=await import('../glass/policy.mjs');return wrapCatalogGlass(T,await rawCaptureSource())}
-async function rawCaptureSource(){const replay=makeReplay(await readSiteJSON('data/scene.json')),outer=await makeExteriorProvider(readSiteJSON);return {replay,outer,async build(hint){
+async function rawCaptureSource(){const {bindGrade}=await import('../../grade22.mjs');
+ const [scene,elevation,meta]=await Promise.all([readSiteJSON('data/scene.json'),fetch(new URL('../../data/grade22.bin',import.meta.url)),readSiteJSON('data/rise22.json')]);
+ if(!elevation.ok)throw Error('无法打开地形高度数据');
+ bindGrade(scene,await elevation.arrayBuffer(),meta);
+ const replay=makeReplay(scene),outer=await makeExteriorProvider(readSiteJSON);return {replay,outer,async build(hint){
  if(!hint)throw Error('没有已绑定的实际模型');
+ if(hint.type==='student-piece')return studentPart(T,replay,hint);
+ if(hint.type==='standalone-kit'){
+  // Retired parts are isolated catalogue specimens. No building or floor is loaded.
+  const f=buildFunctionalFloor(T,{...hint.template,id:'ART-KIT',level:0});
+  if(!hint.part&&!hint.area)return {group:f.group,scope:'独立样件，不关联任何楼栋'};
+  const obj=hint.part?extractPart(f.group,f.features,hint.part):cropTriangles(f.group,{...hint.area,tight:true},hint.key);
+  disposeGroup(f.group);
+  if(!obj)throw Error('独立构件未能提取');
+  obj.scope='独立构件，不关联任何楼栋';return obj
+ }
 
  if(hint.type==='dining-part'){const {diningPart}=await import('./dining-rc2/source.mjs');return diningPart(T,hint,{replay,outer})}
  if(hint.type==='life-scene'){const {buildLifeArt}=await import('./life-art.mjs');return buildLifeArt(T,hint)}
@@ -35,3 +49,35 @@ async function rawCaptureSource(){const replay=makeReplay(await readSiteJSON('da
  return {group:f.group,focus,scope:focus?'原游戏几何的局部取景（不绘制碰撞体）':'原游戏楼层组合场景'};}
  if(hint.type==='parcel'){const {createParcelService}=await import('../parcel/service.mjs');const mark=await readSiteJSON('v9/parcel/location.json'),scene=new T.Scene(),s=createParcelService({T,scene,S:replay.data,mark});s.group.position.set(0,0,0);s.group.rotation.set(0,0,0);if(hint.part){let pick=null;s.group.traverse(o=>{const a=o.userData?.catalogAsset;if(!pick&&a&&(a.key===hint.part||(a.key.split('/')[2]===hint.part&&(!hint.geometry||a.geometryVariant===hint.geometry)&&(!hint.material||a.materialVariant===hint.material))))pick=o});if(!pick)throw Error('快递站构件未复现：'+hint.part);const copy=pick.clone(true);copy.position.set(0,0,0);return {group:copy,scope:'从模型站点的真实标注构件抽取'}}return {group:s.group,scope:'虚拟快递站实际模型，非现实站点地图'};}
  throw Error('该场景仅从集成游戏相机采集；不使用替代模型');}}}
+
+// Run the original procedural kit and restrict primitive emission to complete parts.
+// Cropping whole triangles from a combined mesh can leave fragments from the next appliance.
+async function studentPart(T,replay,h){
+ const {studentFurnish}=await import('../../v8/groups/student-kit.mjs');
+ const {meshKit}=await import('../../v8/kit/geometry.mjs');
+ const {wallGauges}=await import('../../v8/groups/room-wallkit.mjs');
+ const f=replay.floor(h.id,h.index),cfg=f.config,raw=cfg.rooms,kind=raw[0]?.kind;
+ disposeGroup(f.group);
+ const parts={washer:['washer','panel'],panel:['panel'],dryer:['dryer'],chair:['chair'],
+  books:['books'],pillow:['pillow'],paper:['paper'],ladder:['ladder'],
+  bed:['frame','books','paper','chair','ladder','pillow']};
+ const filter=parts[h.piece];
+ if(!filter||kind!==(['washer','dryer','panel'].includes(h.piece)?'laundry':'dorm'))throw Error('构件和楼层用途不符');
+ const group=new T.Group(),kit=meshKit(T,group),K={at:kit.at};
+ let enabled=false;
+ for(const tag of ['box','rod','rb','tri','q','arc','ring','cone','profile','stripe']){
+  K[tag]=(...v)=>{if(enabled)return kit[tag](...v)}
+ }
+ const G=wallGauges(raw),w=cfg.width/2-G.shell-.028-G.corridor/2-G.part-.018;
+ const noop=()=>{};
+ studentFurnish({K,pfx:'r0-',w,cx:0,side:-1,D:cfg.depth,H:cfg.ceilingHeight,rawCount:raw.length,kind,accent:cfg.accent||'#89a093',seed:1,level:h.index,beds:[],addSeat:noop,hit:noop,
+  part:(key,i)=>{enabled=i===0&&filter.includes(key)}});
+ kit.finish();
+ const theta=h.piece==='dryer'?Math.PI/2:kind==='dorm'?-Math.PI/2:0;
+ // Keep the individually presented meshes at their real scale with the front facing +Z.
+ const box=new T.Box3().setFromObject(group);
+ if(box.isEmpty())throw Error('缺失构件 '+h.piece);
+ const center=box.getCenter(new T.Vector3());
+ const root=new T.Group();group.position.copy(center).multiplyScalar(-1);root.add(group);root.rotation.y=theta;
+ return {group:root,scope:'楼层同源完整构件'};
+}

@@ -1,5 +1,5 @@
 import {orchidBay45,orchidEnd45,orchidStart45} from './orchidEnd45.mjs';
-import {doorReveal45,condenser45,washer45,trough45,masonry45} from './balconyDetails45.mjs';
+import {doorReveal45,condenser45,trough45,masonry45} from './balconyDetails45.mjs';
 import {residenceRange45} from './residenceRange45.mjs';
 // 兰苑 / 菊苑. South balcony returns, contrasting north gallery, roof and
 // brick gable. DJI_0278 at 22, 26.5, 30, 33 s; DJI_0119 at 7 and 15 s.
@@ -103,7 +103,6 @@ export function lanJu45(T,h,g,profile,P){
     const cx=inner*.5-.39;
     for(const s of [-1,1])if((selector+s+9)%7)condenser45(part,m+s*cx,y+.303,s);
     if(selector%4===0)trough45(part,m,y+.303,Math.min(2.44,screen-.08));
-    if(selector%6===1)washer45(part,m+(cx-1.063)*(j%2?-1:1),y+.303)
    }
    // Two overhead fixing points. Empty rails remain visible in unoccupied bays.
    const length=inner-.204,rod=y+2.746;

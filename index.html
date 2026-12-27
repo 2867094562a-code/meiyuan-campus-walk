@@ -1,4 +1,109 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#153a37"><title>湄园步行志 V45 · 实景复核 · 校园漫游</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><style>body.play>header>div:last-child{background:#fffef2df;border-radius:9px;padding:3px 8px}body.play #hud button{box-shadow:0 1px 4px #172d2411}</style><link rel="stylesheet" href="./modules/opening/opening.css" data-campus-opening><link rel="stylesheet" href="./studio32.css"></head><body class="atlasOpening"><div id="mx-loading" aria-label="正在准备校园">
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#153a37"><title>湄园步行志 V45 · 实景复核 · 校园漫游</title><link rel="icon" href="data:,"><link rel="stylesheet" data-boot-sheet="" media="print" onload="this.media='all';this.dataset.bootSheet='loaded'" onerror="this.dataset.bootSheet='failed'" href="./style.css"><style>body.play>header>div:last-child{background:#fffef2df;border-radius:9px;padding:3px 8px}body.play #hud button{box-shadow:0 1px 4px #172d2411}</style><link rel="stylesheet" data-boot-sheet="" media="print" onload="this.media='all';this.dataset.bootSheet='loaded'" onerror="this.dataset.bootSheet='failed'" href="./modules/opening/opening.css" data-campus-opening><link rel="stylesheet" data-boot-sheet="" media="print" onload="this.media='all';this.dataset.bootSheet='loaded'" onerror="this.dataset.bootSheet='failed'" href="./studio32.css"><style>html,body{margin:0}#showcase54,#stub54{display:block;position:fixed;inset:0;border:0;width:100%;height:100%;padding:0;margin:0;z-index:2147483600;background:#0b232c}#stub54{z-index:2147483601;display:flex;align-items:center;padding:7vw;box-sizing:border-box;color:#fff;font:16px/2 system-ui,sans-serif}#stub54[hidden]{display:none}#stub54 b{font:700 clamp(34px,6vw,78px) serif}#stub54 a{color:#deeee9}#mx-loading{visibility:hidden!important}</style><link rel="modulepreload" href="./campus-SGC7KK6I.js"><link rel="modulepreload" href="./part-A3WJZBWB.js"><link rel="modulepreload" href="./v6-secondary.js"><link rel="modulepreload" href="./gate-base-v51.js"><link rel="modulepreload" href="./fore25.mjs"><link rel="modulepreload" href="./public40.mjs"><link rel="modulepreload" href="./promenade40.mjs"><link rel="modulepreload" href="./front-pairs38.mjs"><link rel="modulepreload" href="./park22.mjs"><link rel="modulepreload" href="./ambient36.mjs"><script>(()=>{
+ // Only count exact-sized assets that are still encoded as packaged. This is not total page progress.
+ const targets={"data/scene.json": 0, "packs/ground-1deb9eb8bb48460b.gz": 2172516, "packs/core-8bb8171968d69611.gz": 2123916, "packs/mips-c37376adc3e494ba.gz": 641551},bytes=new Map(),loads=new Map();
+ let shown=-1,last=0,resume,materialsReady;
+ // HTTP/1.1 can share bandwidth evenly despite priority hints. Give executable code,
+ // scene and ground the first part of the connection, then overlap with CPU assembly.
+ const ahead=new Promise(done=>{resume=done}),finish=new Promise(done=>{materialsReady=done});
+ const ground=url=>url.includes('/packs/ground-'),core=url=>url.includes('/packs/core-');
+ function paint(force=false){
+  const node=document.getElementById('boot-step'),now=performance.now();
+  const cover=document.getElementById('mx-loading'),err=document.getElementById('boot-reload');
+  if(!node||!cover||cover.dataset.error==='1'||err&&!err.hidden||!bytes.size)return;
+  if(Number(document.getElementById('boot-progress')?.value)>2){
+   if(force||now-last>500){last=now;window.dispatchEvent(new CustomEvent('campus-bytes56'))}
+   return;
+  }
+  if(!force&&now-last<230)return;
+  const sum=Array.from(bytes.values()).reduce((a,b)=>a+b,0),mb=Math.floor(sum/104857.6);
+  if(shown===mb)return;
+  shown=mb;last=now;
+  const msg='已读取资源包 '+(mb?(mb/10).toFixed(1)+' MiB':Math.floor(sum/1024)+' KiB');
+  node.textContent=msg;
+  window.dispatchEvent(new CustomEvent('campus-bytes56',{detail:sum}))
+ }
+ // Idle timeout applies to individual critical fetches, not to total progress.
+ // A healthy slow connection gets a fresh deadline on every received chunk.
+ const guard=async(url,init={},expected=0)=>{
+  if(init?.signal)return fetch(url,init);
+  const ctl=new AbortController();
+  let timer,expired=false;
+  function reset(){
+   clearTimeout(timer);
+   timer=setTimeout(()=>{expired=true;ctl.abort()},65000);
+  }
+  reset();
+  try{
+   const r=await fetch(url,{...init,signal:ctl.signal});
+   if(!r.ok||!r.body)return r;
+   const match=expected>0&&!r.headers.get('Content-Encoding')&&Number(r.headers.get('Content-Length'))===expected;
+   const reader=r.body.getReader(),parts=[];
+   let n=0;
+   while(true){
+    const {done,value}=await reader.read();if(done)break;
+    reset();n+=value.byteLength;
+    if(match&&n>expected){await reader.cancel();throw Error('资源包大小不符')}
+    parts.push(value);
+    if(match){
+     bytes.set(url,n);paint(n===expected);
+     if(ground(url)&&n/expected>=.95)resume();if(core(url)&&n/expected>=.72)materialsReady();
+    }
+   }
+   if(match&&n!==expected)throw Error('资源包不完整');
+   return new Response(new Blob(parts),{status:r.status,statusText:r.statusText,headers:r.headers});
+  }catch(e){
+   if(expired){const err=new Error('资源读取超时');err.timeout56=true;throw err}
+   throw e;
+  }finally{clearTimeout(timer)}
+ };
+ window.__guard56=guard;
+ const request=(url,expected)=>guard(url,{priority:/\/(core|mips)-/.test(url)?'low':'high'},expected);
+ const manifest={"surfaceSHA": "e20bdcb0e6b4b6aed5bf1f8442eb07dc207ff6ad31ad2045ff99f1dfe9e635b9", "ground": {"path": "packs/ground-1deb9eb8bb48460b.gz", "sha": "dfc229d3a99bb01714c7179ffeae86f161503757941e297bcb41640b8d9a71b6", "length": 7044004}, "core": {"path": "packs/core-8bb8171968d69611.gz", "sha": "ef1b4290a95f049926a529361d77327c2f78adc1dcd9550088a55e1ed1b012fc", "length": 7622278}, "mips": {"path": "packs/mips-c37376adc3e494ba.gz", "sha": "03f54db1f828c849809102f5d4edd3c3eba63f62d8df6c1389cc8ce98434294d", "length": 1701963}};
+ const jobs=new Map(),waiters=new Map(),paths={},lengths={};
+ function launch(){
+  if(!window.Worker||!window.DecompressionStream)return false;
+  const url=new URL('part-unpack-f2d5bf67afd98333.js',document.baseURI);
+  let worker,timeout;
+  const stop=()=>{
+   worker?.terminate();clearTimeout(timeout);
+   for(const resolve of waiters.values())resolve(null);
+   waiters.clear();
+  };
+  // A blocked script or a stalled background process falls back to the same verified reader.
+  const alive=()=>{clearTimeout(timeout);timeout=setTimeout(stop,50000)};
+  try{
+   worker=new Worker(url,{name:'campus-boot'});
+   worker.onerror=e=>{e.preventDefault();stop()};
+   worker.onmessageerror=stop;
+   worker.onmessage=e=>{
+    const data=e.data,name=data.name;
+    if(!waiters.has(name))return;
+    alive();
+    if('total'in data){bytes.set(paths[name],data.total);paint(data.total===lengths[name]);return}
+    waiters.get(name)(data);waiters.delete(name);
+    if(!waiters.size)stop();
+   };
+   for(const name of ['ground','core','mips']){
+    paths[name]=new URL(manifest[name].path,document.baseURI).href;
+    lengths[name]=targets[manifest[name].path];
+    jobs.set(name,new Promise(done=>waiters.set(name,done)));
+   }
+   alive();worker.postMessage({manifest,paths,lengths});
+   window.__jobs56=jobs;return true;
+  }catch(e){stop();return false}
+ }
+ const parallel=launch();
+ for(const [key,expected] of Object.entries(targets)){
+  if(parallel&&expected)continue;
+  const u=new URL(key,document.baseURI).href;
+  const dep=core(u)?ahead.then(()=>request(u,expected)):u.includes('/packs/mips-')?finish.then(()=>request(u,expected)):request(u,expected);
+  const response=dep.catch(e=>e?.timeout56?{timeout56:true}:null);
+  if(ground(u))response.then(resumeNow);if(core(u))response.then(()=>materialsReady());
+  loads.set(u,response);
+ }
+ function resumeNow(){resume()}
+ window.__start56=loads;
+})();</script></head><body class="atlasOpening"><div id="mx-loading" aria-label="正在准备校园">
  <div class="mx-photo"><picture><source media="(max-aspect-ratio:1/1)" srcset="./modules/opening/inlet-portrait.webp"><img src="./modules/opening/inlet-landscape.webp" fetchpriority="high" alt=""></picture></div>
  <svg class="boot-ink wide" aria-hidden="true" viewBox="0 0 1068 618" preserveAspectRatio="xMidYMid slice"><path pathLength="1" d="M617.3 244.9 721.7 235.4 842.3 248.0 718.3 253.0 617.3 244.9M827.8 344.4 822.1 345.1 816.3 345.9 810.4 346.7 804.5 347.4 798.4 348.2 792.2 349.0 786.0 349.9 779.6 350.7 773.2 351.5 766.7 352.4 760.0 353.3 753.3 353.9 747.0 349.4 740.6 344.8 734.1 340.1 727.4 335.3 720.5 330.4 713.6 325.4M713.6 325.4 705.5 328.7 697.8 331.8 690.5 334.8 683.5 337.6 676.9 340.3 670.5 342.9 664.7 342.9 659.2 340.9 653.9 338.9 648.8 337.1 643.9 335.3 639.2 333.5 634.6 331.8 630.2 330.2 626.0 328.7 621.9 327.2 617.9 325.7 614.1 324.3M614.1 324.3 617.3 244.9M713.6 325.4 721.7 235.4M827.8 344.4 842.3 248.0"/><path pathLength="1" d="M713.5 236.1 705.3 286.4 705.5 328.7M705.6 236.9 705.3 286.3 697.8 331.8M698.2 237.5 690.5 290.2 690.5 334.8M691.0 238.2 690.5 290.2 683.5 337.6M684.2 238.8 677.0 293.7 676.9 340.3M677.7 239.4 677.1 293.7 670.5 342.9M671.5 240.0 665.0 294.4 664.7 342.9M665.5 240.5 665.0 294.4 659.2 340.9M659.8 241.0 654.0 292.7 653.9 338.9M654.3 241.5 654.0 292.7 648.8 337.1M649.1 242.0 643.8 291.2 643.9 335.3M644.0 242.5 643.9 291.2 639.2 333.5M639.1 242.9 634.4 289.8 634.6 331.8M634.4 243.3 634.5 289.8 630.2 330.2M629.9 243.8 625.7 288.5 626.0 328.7M625.6 244.2 625.7 288.5 621.9 327.2M621.4 244.5 617.6 287.3 617.9 325.7M836.5 247.4 825.9 299.5 822.1 345.1M830.6 246.8 825.9 299.5 816.3 345.9M824.6 246.2 814.0 299.7 810.4 346.7M818.5 245.5 814.1 299.7 804.5 347.4M812.3 244.9 801.8 300.0 798.4 348.2M806.0 244.2 801.8 300.0 792.2 349.0M799.7 243.5 789.1 300.3 786.0 349.9M793.2 242.9 789.2 300.3 779.6 350.7M786.6 242.2 776.1 300.6 773.2 351.5M779.8 241.5 776.2 300.6 766.7 352.4M773.0 240.8 762.6 300.9 760.0 353.3M766.1 240.0 762.7 300.9 753.3 353.9M759.0 239.3 749.2 296.6 747.0 349.4M751.8 238.5 749.3 296.6 740.6 344.8M744.5 237.8 735.4 290.8 734.1 340.1M737.0 237.0 735.5 290.8 727.4 335.3M729.4 236.2 721.0 284.7 720.5 330.4"/><path class="faint" pathLength="1" d="M744.4 233.3 610.4 245.5M742.1 239.5 608.8 251.2M856.5 249.5 707.4 233.9M854.4 256.2 704.0 239.4M825.3 361.7 846.7 218.3M712.1 341.7 724.2 207.7M613.5 338.7 618.3 220.7"/></svg><svg class="boot-ink tall" aria-hidden="true" viewBox="0 0 374 810" preserveAspectRatio="xMidYMid slice"><path pathLength="1" d="M190.6 318.8 302.6 307.9 418.6 321.4 299.7 327.4 190.6 318.8M408.0 422.0 402.8 423.1 397.5 424.2 392.1 425.3 386.6 426.5 381.0 427.6 375.2 428.8 369.3 430.1 363.3 431.3 357.2 432.6 350.9 433.9 344.5 435.2 338.0 436.3 331.7 431.8 325.2 427.3 318.6 422.5 311.7 417.7 304.7 412.7 297.4 407.5M297.4 407.5 289.2 411.5 281.4 415.4 273.9 419.1 266.7 422.6 259.8 426.0 253.2 429.3 246.9 429.6 240.9 427.7 235.1 425.8 229.5 424.0 224.1 422.2 218.8 420.5 213.7 418.8 208.8 417.2 204.0 415.7 199.3 414.1 194.8 412.7 190.4 411.2M190.4 411.2 190.6 318.8M297.4 407.5 302.6 307.9M408.0 422.0 418.6 321.4"/><path pathLength="1" d="M294.2 308.8 287.5 364.7 289.2 411.5M286.1 309.5 287.5 364.7 281.4 415.4M278.4 310.3 272.2 369.4 273.9 419.1M270.9 311.0 272.3 369.4 266.7 422.6M263.8 311.7 258.2 373.7 259.8 426.0M256.9 312.4 258.3 373.7 253.2 429.3M250.2 313.0 245.3 374.8 246.9 429.6M243.8 313.6 245.3 374.8 240.9 427.7M237.7 314.2 233.4 373.3 235.1 425.8M231.7 314.8 233.4 373.3 229.5 424.0M225.9 315.3 222.2 371.9 224.1 422.2M220.4 315.9 222.2 371.9 218.8 420.5M215.0 316.4 211.7 370.6 213.7 418.8M209.8 316.9 211.8 370.6 208.8 417.2M204.8 317.4 201.9 369.3 204.0 415.7M199.9 317.9 202.0 369.3 199.3 414.1M195.2 318.3 192.7 368.1 194.8 412.7M413.4 320.8 405.1 375.4 402.8 423.1M408.0 320.2 405.1 375.4 397.5 424.2M402.5 319.5 394.2 376.0 392.1 425.3M396.9 318.9 394.2 376.0 386.6 426.5M391.1 318.2 382.8 376.7 381.0 427.6M385.2 317.5 382.8 376.7 375.2 428.8M379.2 316.8 370.9 377.4 369.3 430.1M373.1 316.1 371.0 377.4 363.3 431.3M366.8 315.4 358.5 378.1 357.2 432.6M360.3 314.7 358.5 378.1 350.9 433.9M353.7 313.9 345.5 378.9 344.5 435.2M346.9 313.1 345.5 378.9 338.0 436.3M340.0 312.3 332.2 374.7 331.7 431.8M332.9 311.5 332.2 374.7 325.2 427.3M325.6 310.6 318.3 368.7 318.6 422.5M318.1 309.8 318.3 368.8 311.7 417.7M310.4 308.9 303.6 362.5 304.7 412.7"/><path class="faint" pathLength="1" d="M325.4 305.7 182.7 319.5M323.3 312.6 181.2 326.1M431.4 322.9 287.9 306.2M429.8 329.9 284.5 312.4M406.1 440.1 421.9 290.4M296.4 425.4 304.2 277.3M190.4 428.0 190.6 290.4"/></svg><div class="mx-vig"></div>
  <div class="mx-boot">
@@ -51,7 +156,313 @@
   const done=()=>{if(box.isConnected)box.remove();delete window.campusIntro37};
   if(reduce.matches)done();else{box.addEventListener('transitionend',e=>{if(e.target===box&&e.propertyName==='opacity')done()});setTimeout(done,370)}
  }};
-})();</script><main id="world" aria-label="校园漫游画面"></main>
+})();</script><div id="stub54"><div><b>湄园步行志</b><br>正在读取校园数据　0 / 8<br><a href="./">重新载入</a></div></div><iframe title="校园漫游加载进度" id="showcase54"></iframe><textarea hidden id="source54">&lt;!doctype html&gt;&lt;html lang="zh-CN"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"&gt;&lt;meta name="theme-color" content="#102c35"&gt;&lt;title&gt;湄园步行志　校园视差加载预览&lt;/title&gt;
+&lt;style&gt;
+:root{color-scheme:dark;--paper:#fffdf5;--edge:clamp(32px,6.4vw,132px);--mint:#bcebdc;--serif:"STZhongsong","Source Han Serif SC","Noto Serif CJK SC","Songti SC","SimSun",serif;--sans:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;margin:0;background:#0b232c;color:var(--paper);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}button{color:inherit;background:none;border:0;cursor:pointer;font:inherit;min-height:42px;min-width:42px;padding:0 8px;touch-action:manipulation}button:focus-visible{outline:2px solid #ffdfa3;outline-offset:3px}button:disabled{cursor:default}button:hover{color:var(--mint)}[hidden]{display:none!important}
+#poster,#plates,.plate,.fog,.shade,.plane{position:absolute;inset:0;overflow:hidden}#poster{isolation:isolate;background:linear-gradient(155deg,#986f68 0%,#a07964 12%,#51495b 37%,#1c3d47 70%,#0a2026)}#plates{z-index:-4}.plate{opacity:0;background:#162c33;isolation:isolate;will-change:opacity}.plane{will-change:transform;backface-visibility:hidden}.plane img,.boot-ink{width:100%;height:100%;position:absolute;inset:0;display:block;object-fit:cover;object-position:var(--focus,50%) 50%}.pilot img{object-position:center}.plane.fx{mix-blend-mode:normal}.boot-ink{pointer-events:none;mix-blend-mode:screen;fill:none;stroke:#c3edff;stroke-width:1.08;stroke-linejoin:round;stroke-linecap:round;opacity:.68}.boot-ink path{stroke-dasharray:1}.boot-ink path+path{opacity:.72;stroke-width:.8}.boot-ink .faint{opacity:.35}.boot-ink.tall{display:none}
+.shade{pointer-events:none;z-index:-1;background:linear-gradient(0deg,#061d25f5 0%,#0b252fc9 20%,#09253754 43%,#0b20310a 78%),linear-gradient(76deg,#0f2c3a78,transparent 64%),linear-gradient(180deg,#0f192738,transparent 17%)}.fog{background:#081822;opacity:0;z-index:-2;pointer-events:none}
+#marks{position:absolute;display:flex;align-items:center;right:clamp(18px,4vw,70px);top:max(env(safe-area-inset-top),22px);gap:5px;color:#fffdf7;text-shadow:0 1px 5px #07202eaa;font-size:13px;letter-spacing:.05em}#marks&gt;span{letter-spacing:.18em;font-size:11px;font-weight:600;margin-right:9px}#marks button{text-shadow:inherit}#eco{padding:0 10px;display:flex;align-items:center;gap:9px}#eco:before{content:"";width:7px;height:7px;border-radius:50%;background:#cbf8e6;box-shadow:0 0 9px #42977f}#eco[aria-pressed=true]:before{background:#ffdc96}#options{letter-spacing:.09em;font-weight:bold;font-size:17px}#motion{display:grid;place-items:center}#motion svg{width:18px;height:18px}
+.copy{position:absolute;left:var(--edge);bottom:max(6.8dvh,calc(16px + env(safe-area-inset-bottom,0px)));width:min(532px,87%);text-shadow:0 2px 12px #041a2d44}small{display:flex;align-items:center;gap:13px;color:#fff9eb;font:500 14px/1.5 var(--sans);letter-spacing:.19em}small:before{content:"";width:28px;height:1px;background:#ffebce}h1{margin:13px 0 clamp(18px,3.45vh,48px) -.046em;font:600 clamp(50px,6.25vw,104px)/1.15 var(--serif);letter-spacing:.115em;text-shadow:0 2px 17px #041a2d5e;white-space:nowrap}.load,.tipsTop{display:flex;align-items:center;justify-content:space-between;gap:10px}.load{font-size:14px;color:#e1f4f2;line-height:1.6;letter-spacing:.08em}.load b{font:600 13px/1.5 Consolas,monospace;letter-spacing:.07em;color:var(--mint);flex-shrink:0}.track{height:3px;margin:8px 0 clamp(18px,3.45vh,34px);background:#cce2e02b;overflow:hidden;position:relative}#bar{position:absolute;inset:0;background:linear-gradient(90deg,#a1dfcb,#ecffff);transform:scaleX(0);transform-origin:0 50%}#glint{position:absolute;top:0;bottom:0;left:0;width:20%;background:linear-gradient(90deg,transparent,#f0ffff99,transparent)}.tips{min-height:90px}.tipsTop{height:32px;line-height:1.4}.tipsTop span{font-size:13px;letter-spacing:.1em;color:var(--mint);font-weight:500}.tipsTop button{padding-right:0;font-size:13px;display:flex;align-items:center;gap:7px;letter-spacing:.06em}.tipsTop button svg{width:19px;height:19px}.tips strong{display:block;font:600 19px/1.7 var(--serif);letter-spacing:.065em;margin-top:5px;text-wrap:pretty}.tips strong i{font-style:normal;color:#add7cd}.recover{display:flex;align-items:center;gap:15px;min-height:78px;flex-wrap:wrap}.recover button{color:#fff9ed;border-bottom:1px solid #fbf7e1a8;padding:0 2px}.recover button:first-child{border:1px solid #fff3d2;background:#fff3d2;color:#13383b;border-radius:4px;padding:8px 19px;font-weight:600}.recover button:first-child:hover{background:#fff}
+#spinner{position:absolute;display:flex;gap:13px;align-items:center;right:clamp(28px,4.8vw,100px);bottom:max(6.9dvh,28px);font-size:13px;letter-spacing:.12em;color:#f6fbf3}.ring{width:27px;height:27px;display:block;flex-shrink:0;border-radius:50%;border:2.5px solid #f1fbff36;border-top-color:#fffef0;border-right-color:#b4dccc}
+footer{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:0;width:100%;text-align:center;letter-spacing:.08em;color:#dbebe9b8;font-size:11px;pointer-events:none}
+dialog{border:1px solid #a6c2bd4a;background:#0b2932f7;border-radius:8px;color:var(--paper);width:min(416px,92vw);padding:26px;max-height:90dvh}dialog::backdrop{background:#02151ca6}dialog h2{display:flex;align-items:center;justify-content:space-between;font:600 23px var(--serif);letter-spacing:.07em;margin:0 0 6px}dialog p{font-size:14px;line-height:1.65;color:#d4e5e3;margin:0 0 16px}dialog button{display:block;width:100%;padding:9px 0;border-bottom:1px solid #cbebec38;text-align:left}dialog h2 button{width:40px;text-align:right;font-size:24px;border:none}dialog button[data-action]:after{content:"→";float:right;color:#a7d7ca}
+@media(max-aspect-ratio:1/1){.boot-ink.wide{display:none}.boot-ink.tall{display:block}.copy{bottom:max(5.6dvh,calc(20px + env(safe-area-inset-bottom)));left:7%;width:86%}small{gap:9px;font-size:12px;letter-spacing:.09em}h1{font-size:clamp(35px,11.3vw,72px);margin:16px 0 25px}.load{font-size:13px}.tips{min-height:112px}.tips strong{font-size:17px;letter-spacing:.04em}.tipsTop span{font-size:12px}#spinner{right:7%;bottom:calc(23px + env(safe-area-inset-bottom));font-size:11px}#spinner span:first-child{display:none}.ring{width:22px;height:22px}footer{bottom:max(17px,env(safe-area-inset-bottom))}#marks{right:5%;top:max(14px,env(safe-area-inset-top));gap:0}#marks&gt;span{font-size:10px}.shade{background:linear-gradient(0deg,#061b23 0%,#092732e0 26%,#0a293790 43%,transparent 73%,#07172256 100%)}.pilot .plane{transform-origin:60% center}.track{margin-bottom:clamp(17px,3.4dvh,38px)}}
+@media(max-height:600px)and(min-aspect-ratio:1/1){.copy{bottom:4%;width:min(465px,72%)}.copy h1{font-size:clamp(34px,8.8vh,55px);margin:6px 0 10px}.track{margin-bottom:9px}.tips{min-height:70px}.tips strong{font-size:16px;margin-top:1px}.tipsTop,.tipsTop span,small,.load{font-size:12px}#marks{top:6px;right:1.8%}#spinner{bottom:6%;font-size:11px}#spinner span:first-child{display:none}footer{font-size:10px;bottom:5px}}
+@media(max-width:360px){.tips strong{font-size:16px}.tipsTop span{font-size:11px}small{letter-spacing:.04em}#marks{right:4%;top:8px}.recover{gap:7px}.recover button:first-child{padding:6px 10px}.copy{bottom:7%}}
+&lt;/style&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;main id="poster" aria-label="湄园步行志加载中"&gt;
+&lt;div id="plates" aria-hidden="true"&gt;
+&lt;div id="s0" class="plate pilot" style="opacity:1"&gt;&lt;div class="plane"&gt;&lt;picture&gt;&lt;source media="(max-aspect-ratio:1/1)" srcset="./modules/opening/inlet-portrait.webp"&gt;&lt;img alt="" fetchpriority="high" src="./modules/opening/inlet-landscape.webp"&gt;&lt;/picture&gt; &lt;svg class="boot-ink wide" aria-hidden="true" viewBox="0 0 1068 618" preserveAspectRatio="xMidYMid slice"&gt;&lt;path pathLength="1" d="M617.3 244.9 721.7 235.4 842.3 248.0 718.3 253.0 617.3 244.9M827.8 344.4 822.1 345.1 816.3 345.9 810.4 346.7 804.5 347.4 798.4 348.2 792.2 349.0 786.0 349.9 779.6 350.7 773.2 351.5 766.7 352.4 760.0 353.3 753.3 353.9 747.0 349.4 740.6 344.8 734.1 340.1 727.4 335.3 720.5 330.4 713.6 325.4M713.6 325.4 705.5 328.7 697.8 331.8 690.5 334.8 683.5 337.6 676.9 340.3 670.5 342.9 664.7 342.9 659.2 340.9 653.9 338.9 648.8 337.1 643.9 335.3 639.2 333.5 634.6 331.8 630.2 330.2 626.0 328.7 621.9 327.2 617.9 325.7 614.1 324.3M614.1 324.3 617.3 244.9M713.6 325.4 721.7 235.4M827.8 344.4 842.3 248.0"/&gt;&lt;path pathLength="1" d="M713.5 236.1 705.3 286.4 705.5 328.7M705.6 236.9 705.3 286.3 697.8 331.8M698.2 237.5 690.5 290.2 690.5 334.8M691.0 238.2 690.5 290.2 683.5 337.6M684.2 238.8 677.0 293.7 676.9 340.3M677.7 239.4 677.1 293.7 670.5 342.9M671.5 240.0 665.0 294.4 664.7 342.9M665.5 240.5 665.0 294.4 659.2 340.9M659.8 241.0 654.0 292.7 653.9 338.9M654.3 241.5 654.0 292.7 648.8 337.1M649.1 242.0 643.8 291.2 643.9 335.3M644.0 242.5 643.9 291.2 639.2 333.5M639.1 242.9 634.4 289.8 634.6 331.8M634.4 243.3 634.5 289.8 630.2 330.2M629.9 243.8 625.7 288.5 626.0 328.7M625.6 244.2 625.7 288.5 621.9 327.2M621.4 244.5 617.6 287.3 617.9 325.7M836.5 247.4 825.9 299.5 822.1 345.1M830.6 246.8 825.9 299.5 816.3 345.9M824.6 246.2 814.0 299.7 810.4 346.7M818.5 245.5 814.1 299.7 804.5 347.4M812.3 244.9 801.8 300.0 798.4 348.2M806.0 244.2 801.8 300.0 792.2 349.0M799.7 243.5 789.1 300.3 786.0 349.9M793.2 242.9 789.2 300.3 779.6 350.7M786.6 242.2 776.1 300.6 773.2 351.5M779.8 241.5 776.2 300.6 766.7 352.4M773.0 240.8 762.6 300.9 760.0 353.3M766.1 240.0 762.7 300.9 753.3 353.9M759.0 239.3 749.2 296.6 747.0 349.4M751.8 238.5 749.3 296.6 740.6 344.8M744.5 237.8 735.4 290.8 734.1 340.1M737.0 237.0 735.5 290.8 727.4 335.3M729.4 236.2 721.0 284.7 720.5 330.4"/&gt;&lt;path class="faint" pathLength="1" d="M744.4 233.3 610.4 245.5M742.1 239.5 608.8 251.2M856.5 249.5 707.4 233.9M854.4 256.2 704.0 239.4M825.3 361.7 846.7 218.3M712.1 341.7 724.2 207.7M613.5 338.7 618.3 220.7"/&gt;&lt;/svg&gt;&lt;svg class="boot-ink tall" aria-hidden="true" viewBox="0 0 374 810" preserveAspectRatio="xMidYMid slice"&gt;&lt;path pathLength="1" d="M190.6 318.8 302.6 307.9 418.6 321.4 299.7 327.4 190.6 318.8M408.0 422.0 402.8 423.1 397.5 424.2 392.1 425.3 386.6 426.5 381.0 427.6 375.2 428.8 369.3 430.1 363.3 431.3 357.2 432.6 350.9 433.9 344.5 435.2 338.0 436.3 331.7 431.8 325.2 427.3 318.6 422.5 311.7 417.7 304.7 412.7 297.4 407.5M297.4 407.5 289.2 411.5 281.4 415.4 273.9 419.1 266.7 422.6 259.8 426.0 253.2 429.3 246.9 429.6 240.9 427.7 235.1 425.8 229.5 424.0 224.1 422.2 218.8 420.5 213.7 418.8 208.8 417.2 204.0 415.7 199.3 414.1 194.8 412.7 190.4 411.2M190.4 411.2 190.6 318.8M297.4 407.5 302.6 307.9M408.0 422.0 418.6 321.4"/&gt;&lt;path pathLength="1" d="M294.2 308.8 287.5 364.7 289.2 411.5M286.1 309.5 287.5 364.7 281.4 415.4M278.4 310.3 272.2 369.4 273.9 419.1M270.9 311.0 272.3 369.4 266.7 422.6M263.8 311.7 258.2 373.7 259.8 426.0M256.9 312.4 258.3 373.7 253.2 429.3M250.2 313.0 245.3 374.8 246.9 429.6M243.8 313.6 245.3 374.8 240.9 427.7M237.7 314.2 233.4 373.3 235.1 425.8M231.7 314.8 233.4 373.3 229.5 424.0M225.9 315.3 222.2 371.9 224.1 422.2M220.4 315.9 222.2 371.9 218.8 420.5M215.0 316.4 211.7 370.6 213.7 418.8M209.8 316.9 211.8 370.6 208.8 417.2M204.8 317.4 201.9 369.3 204.0 415.7M199.9 317.9 202.0 369.3 199.3 414.1M195.2 318.3 192.7 368.1 194.8 412.7M413.4 320.8 405.1 375.4 402.8 423.1M408.0 320.2 405.1 375.4 397.5 424.2M402.5 319.5 394.2 376.0 392.1 425.3M396.9 318.9 394.2 376.0 386.6 426.5M391.1 318.2 382.8 376.7 381.0 427.6M385.2 317.5 382.8 376.7 375.2 428.8M379.2 316.8 370.9 377.4 369.3 430.1M373.1 316.1 371.0 377.4 363.3 431.3M366.8 315.4 358.5 378.1 357.2 432.6M360.3 314.7 358.5 378.1 350.9 433.9M353.7 313.9 345.5 378.9 344.5 435.2M346.9 313.1 345.5 378.9 338.0 436.3M340.0 312.3 332.2 374.7 331.7 431.8M332.9 311.5 332.2 374.7 325.2 427.3M325.6 310.6 318.3 368.7 318.6 422.5M318.1 309.8 318.3 368.8 311.7 417.7M310.4 308.9 303.6 362.5 304.7 412.7"/&gt;&lt;path class="faint" pathLength="1" d="M325.4 305.7 182.7 319.5M323.3 312.6 181.2 326.1M431.4 322.9 287.9 306.2M429.8 329.9 284.5 312.4M406.1 440.1 421.9 290.4M296.4 425.4 304.2 277.3M190.4 428.0 190.6 290.4"/&gt;&lt;/svg&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;&lt;div class="fog"&gt;&lt;/div&gt;&lt;div class="shade"&gt;&lt;/div&gt;
+&lt;div id="marks"&gt;&lt;span&gt;V45 RC54&lt;/span&gt;&lt;button id="eco" aria-label="精简模式" aria-pressed="false"&gt;精简&lt;/button&gt;
+&lt;button id="motion" title="暂停镜头" aria-label="暂停镜头"&gt;&lt;svg viewBox="0 0 20 20" fill="currentColor"&gt;&lt;path id="symbol" d="M4 3H8V17H4ZM12 3H16V17H12Z"/&gt;&lt;/svg&gt;&lt;/button&gt;&lt;button id="options" title="加载帮助与演示" aria-label="加载帮助与演示"&gt;•••&lt;/button&gt;&lt;/div&gt;
+&lt;section class="copy"&gt;
+&lt;small&gt;湄洲湾职业技术学院　·　涵江校区&lt;/small&gt;
+&lt;h1&gt;湄园步行志&lt;/h1&gt;
+&lt;div class="load" role="status"&gt;&lt;span id="phase"&gt;正在读取校园数据&lt;/span&gt;&lt;b id="qty"&gt;0 / 8&lt;/b&gt;&lt;/div&gt;
+&lt;div id="rail" class="track" role="progressbar" aria-label="准备进度" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"&gt;&lt;div id="bar"&gt;&lt;/div&gt;&lt;div id="glint"&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class="tips" id="tips"&gt;&lt;div class="tipsTop"&gt;&lt;span id="topic"&gt;校园新景　·　叠翠湖&lt;/span&gt;&lt;button id="flip" aria-label="切换校园场景"&gt;下一景&lt;svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"&gt;&lt;path d="M2 12h18m-7-7 7 7-7 7"/&gt;&lt;/svg&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;strong id="lead"&gt;从湖畔出发，沿西侧台阶走向图文中心。&lt;/strong&gt;&lt;/div&gt;
+&lt;div id="recovery" class="recover" hidden&gt;&lt;button id="retry"&gt;重试这一步&lt;/button&gt;&lt;button id="more"&gt;加载帮助&lt;/button&gt;&lt;/div&gt;
+&lt;/section&gt;&lt;div id="spinner" aria-hidden="true"&gt;&lt;span id="waiting"&gt;正在载入&lt;/span&gt;&lt;span class="ring"&gt;&lt;/span&gt;&lt;/div&gt;&lt;footer id="foot"&gt;加载动画预览　·　校园游戏画面&lt;/footer&gt;
+&lt;/main&gt;
+&lt;dialog id="optionsBox"&gt;&lt;h2&gt;加载与画面&lt;button type="button" data-close aria-label="关闭"&gt;×&lt;/button&gt;&lt;/h2&gt;&lt;p id="helpText"&gt;这是加载动画样稿。进度按演示时间推进，未启动三维游戏。精简模式固定原版湖景，停止图层轮播。&lt;/p&gt;
+&lt;div id="previewActions"&gt;&lt;button data-action="start"&gt;重播完整动画&lt;/button&gt;&lt;button data-action="slow"&gt;查看网络响应较慢时的提示&lt;/button&gt;&lt;button data-action="failed"&gt;查看资源中断时的提示&lt;/button&gt;&lt;button data-action="gpu"&gt;查看图形不可用时的提示&lt;/button&gt;&lt;button data-action="ready"&gt;查看已准备就绪状态&lt;/button&gt;&lt;/div&gt;
+&lt;p id="detail56" style="color:#b1d4cd;font-size:.9em;overflow-wrap:anywhere" aria-live="polite"&gt;&lt;/p&gt;
+ &lt;button id="simple56" type="button"&gt;以流畅画质重新载入&lt;/button&gt;
+ &lt;button id="still" data-action="motion"&gt;暂停镜头&lt;/button&gt;&lt;/dialog&gt;
+&lt;dialog id="info"&gt;&lt;h2&gt;湄园步行志&lt;button type="button" data-close aria-label="关闭"&gt;×&lt;/button&gt;&lt;/h2&gt;&lt;p id="explain"&gt;&lt;/p&gt;&lt;button data-close&gt;返回&lt;/button&gt;&lt;/dialog&gt;
+&lt;script&gt;
+const $=k=&gt;document.getElementById(k),live=true,scenes=[{"name": "叠翠湖", "k": "湖畔日落", "text": "沿湖看去，白色格栅后是图文中心。", "x": 50, "layers": []}, {"name": "荔园", "k": "临水餐厅", "text": "绕到餐厅南侧，沿河走上小桥。", "x": 50, "layers": ["cut-food-back", "cut-food-mid", "cut-food-foreground"]}, {"name": "风雨跑道", "k": "运动场", "text": "沿入口指引，去看台下的风雨跑道。", "x": 54, "layers": ["cut-stand-back", "cut-stand-mid"]}, {"name": "竹苑", "k": "宿舍区", "text": "走进竹苑，在楼内标记处参观样板间。", "x": 53, "layers": ["cut-bamboo-back", "cut-bamboo-mid", "cut-bamboo-foreground"]}, {"name": "学为成人", "k": "四季校园", "text": "换个季节，从景石前走向西侧台阶。", "x": 55, "layers": ["cut-motto-back", "cut-motto-mid", "cut-motto-foreground"]}, {"name": "图文中心", "k": "夜游校园", "text": "夜幕降临，灯光落在湖面上。", "x": 49, "layers": ["cut-read-back", "cut-read-mid", "cut-read-foreground"]}],args=new URLSearchParams(new URL(document.baseURI).search);
+const steps=['正在读取校园数据','正在准备地形','正在读取建筑外观','正在构建校园','正在准备室内与通行','正在载入校园导览','正在准备材质与景观','正在绘制首帧','准备就绪'];
+const root=$('plates'),duration=6400,transition=1180,loop=duration*scenes.length;
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let lite=args.get('lite')==='1'||liveSlow()||!!navigator.connection?.saveData,paused=reduced||lite,frame=0,pct=0,tick=0,stage='running',manual=false,alive=true,epoch=0;
+const act=[],nodes=new Map([[0,$('s0')]]),cache=new Map(),switcher=$('optionsBox');
+function animate(el,keys,ms,opts={}){
+ const a=el.animate(keys,{duration:ms,easing:'linear',fill:'both',...opts});
+ if(paused||manual)a.pause();act.push(a);return a
+}
+function clean(){
+ for(const a of act){
+  const o=a.effect?.target;
+  if(o&amp;&amp;o.closest('.plane'))for(const k of ['transform','opacity','strokeDashoffset'])o.style[k]=getComputedStyle(o)[k]
+ }
+ for(const a of act.splice(0))a.cancel();
+ for(const n of root.children)n.style.opacity=n.id==='s'+frame?'1':'0';
+}
+function drift(node,i){
+ const dir=i%2?1:-1,c=scenes[i];
+ for(const [idx,n]of Array.from(node.children).entries()){
+  const z=idx===0?.75:idx===1?1.1:1.9;
+  const size=idx===0?.009:idx===1?.023:.048;
+  const mobile=matchMedia('(max-aspect-ratio:1/1)').matches;
+  const dx=(mobile?1.65:1)*size*100*dir;
+  let scale=i===0?1.068:1.075+idx*.023+(mobile&amp;&amp;idx===2?.065:0);
+  const start=scale+(dir&lt;0?-.025:.026),end=scale+(dir&lt;0?.026:-.025);
+  const pose=(x,y,s)=&gt;'translate3d('+x+'%,'+y+'%,0) scale('+s+')';
+  const k0=pose(dx*.89,idx===2?1:0,start),k1=pose(-dx*.89,idx===2?-1.3:-.55,end);
+  animate(n,[{transform:k0},{transform:k1}],duration+transition+200,{easing:'cubic-bezier(.29,.4,.58,.83)'})
+ }
+ if(i===0){
+  const paths=node.querySelectorAll('path');
+  paths.forEach((el,k)=&gt;animate(el,[{strokeDashoffset:1},{strokeDashoffset:0}],2930,{delay:k%3*280,easing:'cubic-bezier(.16,.64,.26,1)'}));
+  node.querySelectorAll('svg').forEach(el=&gt;animate(el,[{opacity:0},{opacity:.74,offset:.23},{opacity:.52,offset:.7},{opacity:0}],duration))
+ }
+}
+function load(i){
+ if(nodes.has(i))return Promise.resolve(nodes.get(i));if(cache.has(i))return cache.get(i);
+ const stamp=epoch,c=scenes[i],narrow=matchMedia('(max-aspect-ratio:3/4)').matches;const f=document.createElement('div');f.className='plate';f.id='s'+i;f.style.setProperty('--focus',(narrow?50:c.x)+'%');
+ const images=c.layers.map(k=&gt;{const key=narrow?k.replace('cut-','mobile-'):k;const plane=document.createElement('div');plane.className='plane';let im=new Image();im.decoding='async';im.alt='';im.fetchPriority='low';im.src=live?'./__load/'+key+'.webp':'data:image/webp;base64,'+$('raw-'+key).textContent.trim();plane.append(im);f.append(plane);return im.decode()});
+ const job=Promise.all(images).then(()=&gt;{if(stamp!==epoch)return null;if(!alive||lite&amp;&amp;!manual){cache.delete(i);return null}root.append(f);nodes.set(i,f);cache.delete(i);return f}).catch(()=&gt;{if(stamp===epoch)cache.delete(i);return null});cache.set(i,job);return job
+}
+function caption(i){
+ const c=scenes[i];$('topic').textContent=c.k+'　·　'+c.name;$('lead').textContent=c.text
+}
+function switchScene(index,cut=true){
+ const n=nodes.get(index);if(!n||!alive)return false;
+ const prev=nodes.get(frame);clean();
+ if(cut&amp;&amp;prev&amp;&amp;n!==prev&amp;&amp;!reduced){
+  prev.style.opacity='1';prev.style.zIndex='0';n.style.opacity='1';n.style.zIndex='1';
+  animate(n,[{opacity:0},{opacity:1}],transition,{easing:'cubic-bezier(.35,0,.4,1)'});
+  animate(document.querySelector('.fog'),[{opacity:0},{opacity:.46,offset:.42},{opacity:0}],transition);
+  animate($('tips'),[{opacity:.1,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],730,{delay:260});
+ }else{if(prev)prev.style.opacity='0';n.style.opacity='1';n.style.zIndex='1'}
+ frame=index;caption(index);
+ if(!reduced&amp;&amp;!lite&amp;&amp;!paused)drift(n,index);
+ if(!manual){for(const [ix,o]of nodes)if(ix!==0&amp;&amp;ix!==frame&amp;&amp;o!==prev&amp;&amp;ix!==(frame+1)%scenes.length){o.remove();nodes.delete(ix)}}
+ return true
+}
+let changeTimer=0,warmTimer=0,currentToken=0,elapsed=0,last=performance.now();
+function stopTimers(){clearTimeout(changeTimer);clearTimeout(warmTimer);currentToken++}
+function schedule(){
+ stopTimers();if(paused||manual||!alive||lite)return;
+ let tag=currentToken,index=(frame+1)%scenes.length;
+ warmTimer=setTimeout(()=&gt;{if(tag===currentToken&amp;&amp;!liveSlow())void load(index)},Math.max(120,duration-2100));
+ changeTimer=setTimeout(async()=&gt;{
+  if(tag!==currentToken)return;
+  if(liveSlow())return schedule();
+  let next=await load(index);if(tag!==currentToken||!alive)return;
+  if(next)switchScene(index);else {eco(true);return}
+  schedule()
+ },duration)
+}
+function liveSlow(){return live&amp;&amp;(navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType))}
+function progress(n,title=steps[n],fixed=false){
+ n=Math.min(8,Math.max(0,n));const old=pct;pct=n;$('qty').textContent=n+' / 8';$('rail').setAttribute('aria-valuenow',n);$('phase').textContent=title;
+ $('bar').style.transform='scaleX('+n/8+')';
+ if(!fixed&amp;&amp;old&lt;n&amp;&amp;!reduced)$('bar').animate([{transform:'scaleX('+old/8+')'},{transform:'scaleX('+n/8+')'}],{duration:540,easing:'ease-out'});
+}
+function view(name){
+ stage=name;const ok=name==='ready',slow=name==='slow',failed=name==='failed',bad=name==='gpu';
+ $('tips').hidden=slow||failed||bad||ok;$('recovery').hidden=!$('tips').hidden;
+ $('retry').textContent=ok?'开始漫游':bad?'查看解决办法':slow?(live?'重新载入':'切换精简并重试'):(live?'重新载入':'重试这一步');
+ $('more').textContent=ok?'重播动画':slow?'继续等待':'加载帮助';$('waiting').textContent=ok?'已就绪':failed||bad?'加载中断':slow?'等待响应':'正在载入';
+ document.querySelector('.ring').style.visibility=ok||failed||bad?'hidden':'visible';
+ if(slow)$('phase').textContent='暂未收到新数据，请检查网络连接';
+ if(failed)$('phase').textContent='地面数据没有载入，请重试';
+ if(bad)$('phase').textContent='当前浏览器无法启动三维画面';
+ if(ok){progress(8);if(!manual)stopTimers()}
+}
+function controls(){
+ $('eco').textContent=lite?'精简已开':'精简';$('eco').setAttribute('aria-pressed',lite);
+ $('symbol').setAttribute('d',paused?'M5 3L17 10L5 17Z':'M4 3H8V17H4ZM12 3H16V17H12Z');
+ $('motion').setAttribute('aria-label',$('motion').title=$('still').textContent=paused?'播放镜头':'暂停镜头');
+ $('motion').hidden=$('still').hidden=lite;
+ $('flip').setAttribute('aria-label',lite?'下一条看点':'切换校园场景');
+}
+function pause(flag){paused=flag;
+ for(const a of act)if(flag)a.pause();else if(a.playState!=='finished')a.play();
+ controls();if(paused)stopTimers();else{if(!act.length&amp;&amp;!reduced&amp;&amp;!lite)drift(nodes.get(frame),frame);schedule()}
+}
+function eco(flag){
+ lite=flag;epoch++;cache.clear();stopTimers();clean();paused=lite||reduced;
+ switchScene(0,false);controls();if(!lite)schedule();
+ if(lite){for(let n of $('s0').querySelectorAll('.plane,svg,path'))n.removeAttribute('style')}
+ if(lite)currentTip=0;if(lite)for(const [ix,o]of nodes)if(ix&gt;0){o.remove();nodes.delete(ix)}
+ if(live)parent.postMessage({kind:'rc54-eco',on:lite},new URL(document.baseURI).origin)
+}
+function play(){
+ if(live)return;
+ elapsed=0;last=performance.now();manual=false;view('running');progress(0,steps[0],true);paused=lite||reduced;switchScene(0,false);controls();schedule()
+}
+function msg(s){$('explain').textContent=s;$('info').showModal()}
+function simulate(name){
+ if(name==='start'){play();return}
+ if(name==='motion'){pause(!paused);return}
+ if(name!=='ready')progress(name==='slow'?0:name==='failed'?2:7);
+ view(name)
+}
+function tickDemo(){
+ if(!manual&amp;&amp;stage==='running'&amp;&amp;!live&amp;&amp;!document.hidden){
+  elapsed+=Math.min(600,performance.now()-last);
+  const n=[2200,5900,11000,16400,22000,27300,32600,38350].filter(t=&gt;elapsed&gt;=t).length;
+  if(n!==pct)progress(n);if(n===8)view('ready')
+ }
+ last=performance.now()
+}
+let currentTip=0;
+$('flip').onclick=async()=&gt;{
+ if(lite){currentTip=(currentTip+1)%scenes.length;caption(currentTip);return}
+ stopTimers();const t=currentToken,k=(frame+1)%scenes.length;
+ const fresh=await load(k);if(t!==currentToken)return;if(fresh){switchScene(k,!paused);schedule()}else eco(true)
+};
+$('motion').onclick=()=&gt;pause(!paused);$('eco').onclick=()=&gt;eco(!lite);
+$('options').onclick=()=&gt;switcher.showModal();
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=&gt;b.closest('dialog').close();
+for(const b of document.querySelectorAll('[data-action]'))b.onclick=()=&gt;{switcher.close();simulate(b.dataset.action)};
+$('retry').onclick=()=&gt;{
+ if(stage==='gpu')return msg('请开启浏览器硬件加速，或使用支持 WebGL 2 的浏览器。');
+ if(stage==='ready')return msg('加载页演示已结束。连接游戏后，漫游将从南门开始。');
+ if(live)return parent.postMessage({kind:'rc54-reload'},new URL(document.baseURI).origin);
+ if(stage==='slow')eco(true);elapsed=[0,2200,5900,11000,16400,22000,27300,32600][pct]||0;last=performance.now();progress(pct);view('running')
+};
+$('more').onclick=()=&gt;{
+ if(stage==='ready')return play();
+ if(stage==='slow'){last=performance.now();view('running');progress(pct);if(live)parent.postMessage({kind:'rc54-continue'},new URL(document.baseURI).origin);return}
+ msg('请检查网络，关闭占用较高的后台标签页。如果仍然中断，请记录当前加载步骤、设备型号和浏览器版本。')
+};
+let resume=false;document.addEventListener('visibilitychange',()=&gt;{if(manual)return;if(document.hidden){resume=!paused;pause(true)}else{last=performance.now();if(resume&amp;&amp;!lite)pause(false)}});
+matchMedia('(max-aspect-ratio:3/4)').addEventListener('change',()=&gt;{if(manual)return;const was=paused,save=lite;eco(true);eco(save);pause(was)});
+const badge=document.querySelector('.ring').animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:1000,iterations:Infinity});
+const streak=$('glint').animate([{transform:'translateX(-100%)'},{transform:'translateX(560%)'}],{duration:2000,iterations:Infinity});
+if(reduced){badge.pause();streak.pause()}
+if(live){
+ $('simple56').onclick=()=&gt;parent.postMessage({kind:'rc54-lite'},new URL(document.baseURI).origin);
+ if(args.get('lite')==='1')$('simple56').textContent='以常用画质重新载入';
+ $('previewActions').hidden=true;$('foot').textContent='本地核查　·　游戏实时进度';
+ $('helpText').textContent='右上角的精简只暂停轮播。下方可切换流畅画质和静态湖景。正常时不自动补高清，基础贴图损坏时会尝试原图。诊断仅在本机显示。';
+ window.addEventListener('message',e=&gt;{
+  if(e.origin!==new URL(document.baseURI).origin||e.source!==parent||e.data?.kind!=='rc54-progress')return;
+  const {n,text,status,detail,delayed}=e.data;
+  $('detail56').textContent=detail;
+  progress(n,text);view(status==='ready'?'running':status);
+  if(status==='failed')$('phase').textContent=text;if(status==='slow')$('phase').textContent=navigator.onLine?'这一步等待较久，可继续等待或重新加载':'网络已断开，请恢复连接后再试';
+  if(status==='slow'&amp;&amp;delayed&amp;&amp;navigator.onLine)$('phase').textContent='已等待 45 秒，可在右上角查看诊断或用流畅画质重试';
+  if(status==='ready'||status==='stop'){alive=false;stopTimers();clean()}
+ });parent.postMessage({kind:'rc54-mounted'},new URL(document.baseURI).origin);
+ switchScene(0,false);controls();schedule()
+}else{
+ play();tick=setInterval(tickDemo,125);
+ const state=args.get('state');if(['slow','failed','gpu','ready'].includes(state))simulate(state);
+}
+if(!live&amp;&amp;args.has('capture')){
+ window.direct=async()=&gt;{
+  manual=true;clearInterval(tick);stopTimers();lite=false;paused=false;
+  await Promise.all(scenes.map((_,i)=&gt;load(i)));await Promise.all([...document.images].map(i=&gt;i.decode()));await document.fonts.ready;
+  if(nodes.size!==scenes.length)throw Error('图片未全部解码');
+  let previous=-1;
+  window.seek=(time)=&gt;{
+   const t0=Math.min(time,38349),i=Math.floor(t0/duration)%scenes.length,t=t0%duration;
+   if(i!==previous){
+    const x=(i+scenes.length-1)%scenes.length;frame=x;
+    switchScene(i,time&gt;=duration);previous=i;
+    for(const a of act)a.pause();
+   }
+   for(const a of act)a.currentTime=t;
+   badge.pause();badge.currentTime=time;streak.pause();streak.currentTime=time;
+   const n=[2200,5900,11000,16400,22000,27300,32600,38350].filter(z=&gt;time&gt;=z).length;
+   if(n!==pct)progress(n,steps[n],true);if(n===8&amp;&amp;stage!=='ready')view('ready');if(n&lt;8&amp;&amp;stage!=='running')view('running');
+   return [i,pct]
+  };
+  return seek(0)
+ }
+}
+&lt;/script&gt;
+
+&lt;/body&gt;&lt;/html&gt;</textarea><script>(()=>{
+ const $=s=>document.getElementById(s);
+ const frame=$('showcase54'),stub=$('stub54'),started=performance.now();
+ let loaded=false,closed=false,last=started,lastStep=-1,lastMessage='',onRetry=false,live=0;
+ const shell=$('mx-loading'),num=$('boot-progress'),label=$('boot-step'),retry=$('boot-reload');
+ function send(n,text,status){
+  if(closed||!loaded)return;
+  const idle=performance.now()-last,delayed=idle>=45000,online=navigator.onLine;
+  const wait=status==='slow'?Math.floor(idle/5000)*5:0;
+  const detail='第 '+n+' / 8 步 · '+text+' · '+(online?'浏览器在线':'浏览器离线')+(wait?' · 约 '+wait+' 秒无进展':'');
+  const key=[n,text,status,online,delayed,wait].join('/');
+  if(lastMessage===key)return;lastMessage=key;
+  frame.contentWindow.postMessage({kind:'rc54-progress',n,text,status,detail,delayed},location.origin);
+ }
+ function finish(){
+  if(closed)return;
+  send(8,'准备就绪','ready');closed=true;
+  window.removeEventListener('campus-bytes56',pulse56);clearInterval(live);changes.disconnect();jobs?.disconnect();
+  window.removeEventListener('message',receive);
+  window.removeEventListener('offline',show);window.removeEventListener('online',show);
+  const held=document.activeElement===frame;
+  frame.remove();stub.remove();
+  if(held)document.querySelector('.mxi [data-c="go"]')?.focus({preventScroll:true});
+  performance.mark('rc54-preview-out')
+ }
+ function show(){
+  if(closed)return;
+  const t=performance.now(),n=Math.min(8,+num.value||0),text=label.textContent.trim();
+  if(n!==lastStep){lastStep=n;last=t}
+  const styles=[...document.querySelectorAll('link[data-boot-sheet]')];
+  const styleError=styles.some(l=>l.dataset.bootSheet==='failed'),styleWait=styles.some(l=>!l.dataset.bootSheet);
+  if(styleError)return send(n,'页面样式载入失败，请重新加载','failed');
+  if(shell.dataset.gpu56)return send(n,'当前浏览器无法启动三维画面','gpu');if(!retry.hidden||shell.dataset.error==='1')return send(n,text,'failed');
+  if(!shell.isConnected||shell.classList.contains('done')){
+   if(!styleWait){finish();return}
+   if(t-last<15000)return send(n,'正在准备菜单样式','running')
+  }
+  if(!navigator.onLine||t-last>=15000){send(n,text,'slow');return}
+  send(n,t-last>=8000?'正在等待响应，已保留当前进度':text,'running')
+ }
+ function receive(e){
+  if(closed||e.origin!==location.origin||e.source!==frame.contentWindow)return;
+  switch(e.data?.kind){
+   case 'rc54-mounted':loaded=true;stub.hidden=true;shell.inert=true;performance.mark('rc54-preview-in');show();break;
+   case 'rc54-continue':last=performance.now();show();break;
+   case 'rc54-lite':
+     if(!onRetry){
+      onRetry=true;
+      const url=new URL(location.href);
+      if(url.searchParams.get('lite')==='1')url.searchParams.delete('lite');else url.searchParams.set('lite','1');
+      location.replace(url.href);
+     }
+     break;
+    case 'rc54-reload':if(!onRetry){onRetry=true;location.reload()}break;
+  }
+ }
+ const pulse56=()=>{last=performance.now();show()};
+ window.addEventListener('campus-bytes56',pulse56);
+ const changes=new MutationObserver(show);
+ changes.observe(shell,{subtree:true,attributes:true,childList:true,characterData:true,attributeFilter:['hidden','class','value','data-error']});
+ let jobs;
+ if('PerformanceObserver'in window)try{
+  jobs=new PerformanceObserver(batch=>{
+   if(batch.getEntries().some(e=>!e.name.includes('/__load/')&&!e.name.includes('/opening/inlet-')&&e.name.startsWith(location.origin+'/')&&e.responseEnd>last))last=performance.now();
+  });jobs.observe({type:'resource',buffered:true})
+ }catch{}
+ window.addEventListener('message',receive);window.addEventListener('offline',show);window.addEventListener('online',show);
+ live=setInterval(show,400);show();
+ frame.srcdoc=$('source54').textContent;
+ $('source54').remove()
+})()</script><main id="world" aria-label="校园漫游画面"></main>
 <header><div class="logo">湄</div><div><small>MEIZHOU BAY · FIELD ATLAS</small><strong>湄园步行志</strong></div></header>
 <section id="hud" hidden><div class="badge">● <span id="mode">实地漫游</span></div><strong id="loc">南门广场</strong><div id="near"></div></section>
 <div id="topActions" hidden><button type="button" data-expand40="hud" aria-pressed="false" title="全屏"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M8 3H3v5m13-5h5v5m0 8v5h-5M8 21H3v-5"/></svg><span>全屏</span></button><button id="settingsButton">操控设置</button><button id="mapButton">导览图 <kbd>M</kbd></button><button id="p2pButton" type="button">联机</button><button type="button" id="camera32" title="打开摄影 · P">摄影</button><button id="pauseButton">暂停 <kbd>Esc</kbd></button></div>
@@ -64,4 +475,4 @@
 <div class="meter32" id="meter32"></div><div class="say32" id="say32" role="status"></div>
 <div id="pad32" aria-label="航拍移动" hidden><button data-dir="KeyA" aria-label="向左">←</button><button data-dir="KeyW" aria-label="前进">↑</button><button data-dir="KeyS" aria-label="后退">↓</button><button data-dir="KeyD" aria-label="向右">→</button><button data-dir="KeyE">升</button><button data-dir="KeyQ">降</button></div>
 <div class="foot32"><div class="guide32" id="tip32"></div><div class="dock32"><button class="reset32" id="resetShot32" title="恢复机位">复位</button><button id="snap32" aria-label="保存无界面照片" title="保存 PNG"><i></i></button><label class="zoom32"><span>广</span><input id="focal32" type="range" min="25" max="92" value="66" aria-label="镜头变焦" dir="rtl"><span>长</span></label></div></div>
-</section><script type="module" id="app37" src="./app.js"></script></body></html>
+</section><script type="module" id="app37" src="./campus-SGC7KK6I.js"></script></body></html>

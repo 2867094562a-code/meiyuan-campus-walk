@@ -247,7 +247,7 @@ export function buildDormSuite(T,o={}){
  if(catalogBal){const leaf=doors.find(x=>x.id==='suite-balcony').leaf;for(const m of [...g.children])if(!(m.isMesh||m===leaf||m===balconyDeck.group)){g.remove(m);m.traverse(n=>{if(n.isMesh){n.geometry?.dispose?.();n.material?.dispose?.()}})}
   const shot=new T.Box3().setFromObject(g),mid=shot.getCenter(new T.Vector3());for(const m of g.children){m.position.x-=mid.x;m.position.z-=mid.z;}g.name=study.title;g.userData.catalogAsset={...balconyDeck.group.userData.catalogAsset};g.userData.geometryBasis={source:study.source,registration:'unlocated public exhibit',doorIncluded:true};}
  if(!catalogBal&&!only&&Math.abs(H-3.10)<.0001){if(teacher&&W===5.4&&D===6.4)floorContact24(T,g,"staff");if(!teacher&&!study&&withSan&&W===4.08&&D===9.2)floorContact24(T,g,"six")}
- if(!catalogBal&&!only)attachZone34(T,g);
+ if(!catalogBal&&!only&&!o.connectedDeck45)attachZone34(T,g);
  return {group:g,features,doors,beds,portals,roles,floorArea:W*D,width:W,depth:D,height:H,compactMode:false,deferredRooms:[],provisional:true};
 }
 export const DORM_ASSETS=Object.freeze(Object.fromEntries([
