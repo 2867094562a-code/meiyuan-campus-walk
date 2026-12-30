@@ -18,7 +18,7 @@ function panelName(T,g,title,x,y,z){
  if(typeof document==='undefined'||!document.createElement||!title)return;
  const c=document.createElement('canvas');c.width=256;c.height=64;const ctx=c.getContext('2d');if(!ctx)return;
  ctx.fillStyle='#e9e9db';ctx.fillRect(0,0,256,64);ctx.fillStyle='#3b4a47';ctx.font='600 32px "Microsoft Yahei", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(title),128,34,242);
- const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(1.49,.37),new T.MeshBasicMaterial({map:tx,side:T.FrontSide,polygonOffset:true,polygonOffsetFactor:-1}));m.name='概念房名 · '+title;m.position.set(x,y,z);g.add(m)
+ const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(1.49,.37),new T.MeshBasicMaterial({map:tx,side:T.FrontSide,polygonOffset:true,polygonOffsetFactor:-1}));m.userData.floorLabel65=true;m.name='概念房名 · '+title;m.position.set(x,y,z);g.add(m)
 }
 export function buildFunctionalFloor(T,o={}){
  if(o.id==='W03'&&o.level===0&&o.rooms?.length===2&&o.width===12&&o.depth===8&&o.ceilingHeight>=3&&!o.preserveOnly&&!o.noFurniture)return safeGallery45(T,o);

@@ -22,6 +22,10 @@ async function rawCaptureSource(){const {bindGrade}=await import('../../grade22.
  bindGrade(scene,await elevation.arrayBuffer(),meta);
  const replay=makeReplay(scene),outer=await makeExteriorProvider(readSiteJSON);return {replay,outer,async build(hint){
  if(!hint)throw Error('没有已绑定的实际模型');
+ if(hint.type==='floor'&&hint.current66){
+  const {preview66}=await import('../../review-floors66.js');
+  return preview66(T,hint)
+ }
  if(hint.type==='student-piece')return studentPart(T,replay,hint);
  if(hint.type==='standalone-kit'){
   // Retired parts are isolated catalogue specimens. No building or floor is loaded.
